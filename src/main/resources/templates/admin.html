@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atualizações do Sistema (Admin) — Anna Pet Sitter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <div class="brand">
+            <img class="brand-logo" th:src="@{/images/logo-puppy.svg}" alt="Logo Cachorrinho Anna Pet Sitter">
+            <div>
+                <h1 class="brand-title">Painel Admin • Atualizações</h1>
+                <p class="brand-subtitle">Histórico de ações realizadas por Anna e Admin</p>
+            </div>
+        </div>
+        <div class="topbar-actions">
+            <span class="user-pill" th:text="${displayName}">Admin</span>
+            <a class="btn btn-secondary" th:href="@{/}">← Voltar ao Painel</a>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <section class="panel-card">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Últimas Atualizações Registradas</h2>
+                <p class="section-subtitle">Apenas o usuário Admin tem acesso a esta visualização.</p>
+            </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table class="audit-table">
+                <thead>
+                <tr>
+                    <th>Data/Hora</th>
+                    <th>Usuário</th>
+                    <th>Ação</th>
+                    <th>Resumo</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(logs)}">
+                    <td colspan="4" class="empty-state">Nenhuma atualização registrada ainda.</td>
+                </tr>
+                <tr th:each="log : ${logs}">
+                    <td th:text="${#temporals.format(log.createdAt, 'dd/MM/yyyy HH:mm')}">03/12/2026 14:30</td>
+                    <td><strong th:text="${log.actorUsername}">anna</strong></td>
+                    <td><span class="badge badge-AGENDADO" th:text="${log.action}">CREATE</span></td>
+                    <td th:text="${log.summary}">Cadastrou o pet</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>
+

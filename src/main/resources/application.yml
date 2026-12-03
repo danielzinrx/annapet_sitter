@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: annapet-panel
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/annapet_sitter}
+    username: ${SPRING_DATASOURCE_USERNAME:annapet_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:troque_esta_senha_db}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  thymeleaf:
+    cache: false
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  security:
+    admin:
+      username: ${APP_ADMIN_USERNAME:admin}
+      display-name: Admin (Daniel)
+      password: ${APP_ADMIN_PASSWORD:admin123_trocar}
+    anna:
+      username: ${APP_ANNA_USERNAME:anna}
+      display-name: Anna (@annac.medvet)
+      password: ${APP_ANNA_PASSWORD:anna123_trocar}
+
