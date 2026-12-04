@@ -47,13 +47,19 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void ensureUser(String username, String displayName, String rawPassword, UserRole role) {
-        if (userRepository.findByUsername(username).isEmpty()) {
-            AppUser user = new AppUser();
+        AppUser user = userRepository.findByUsername(username).orElse(null);
+        if (user == null) {
+            user = new AppUser();
             user.setUsername(username);
             user.setDisplayName(displayName);
             user.setPasswordHash(passwordEncoder.encode(rawPassword));
             user.setRole(role);
             user.setActive(true);
+            userRepository.save(user);
+            return;
+        }
+        if (!displayName.equals(user.getDisplayName())) {
+            user.setDisplayName(displayName);
             userRepository.save(user);
         }
     }

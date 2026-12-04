@@ -23,10 +23,10 @@ app:
   security:
     admin:
       username: ${APP_ADMIN_USERNAME:admin}
-      display-name: Admin (Daniel)
+      display-name: Admin
       password: ${APP_ADMIN_PASSWORD:admin123_trocar}
     anna:
       username: ${APP_ANNA_USERNAME:anna}
-      display-name: Anna (@annac.medvet)
+      display-name: Anna Carol
       password: ${APP_ANNA_PASSWORD:anna123_trocar}
 

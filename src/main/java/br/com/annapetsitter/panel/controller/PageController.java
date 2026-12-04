@@ -21,6 +21,11 @@ public class PageController {
         this.auditLogService = auditLogService;
     }
 
+    @GetMapping("/favicon.ico")
+    public String favicon() {
+        return "forward:/images/logo-puppy.svg";
+    }
+
     @GetMapping("/login")
     public String login() {
         return "login";
@@ -28,13 +33,7 @@ public class PageController {
 
     @GetMapping("/")
     public String dashboard(Authentication authentication, Model model) {
-        AppUser currentUser = userRepository.findByUsername(authentication.getName()).orElse(null);
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
-
-        model.addAttribute("displayName", currentUser != null ? currentUser.getDisplayName() : authentication.getName());
-        model.addAttribute("username", authentication.getName());
-        model.addAttribute("isAdmin", isAdmin);
+        populateUserProfile(authentication, model);
         model.addAttribute("speciesList", PetSpecies.values());
         model.addAttribute("serviceTypes", ServiceType.values());
         return "index";
@@ -42,10 +41,21 @@ public class PageController {
 
     @GetMapping("/admin")
     public String adminUpdates(Authentication authentication, Model model) {
-        AppUser currentUser = userRepository.findByUsername(authentication.getName()).orElse(null);
-        model.addAttribute("displayName", currentUser != null ? currentUser.getDisplayName() : authentication.getName());
+        populateUserProfile(authentication, model);
         model.addAttribute("logs", auditLogService.listRecent());
         return "admin";
+    }
+
+    private void populateUserProfile(Authentication authentication, Model model) {
+        AppUser currentUser = userRepository.findByUsername(authentication.getName()).orElse(null);
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        String displayName = currentUser != null ? currentUser.getDisplayName() : authentication.getName();
+
+        model.addAttribute("displayName", displayName);
+        model.addAttribute("userRoleLabel", isAdmin ? "Administrador" : "Pet Sitter");
+        model.addAttribute("username", authentication.getName());
+        model.addAttribute("isAdmin", isAdmin);
     }
 }
 

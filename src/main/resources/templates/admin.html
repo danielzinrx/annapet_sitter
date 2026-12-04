@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Atualizações do Sistema (Admin) — Anna Pet Sitter</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/logo-puppy.svg}">
+    <link rel="shortcut icon" type="image/svg+xml" th:href="@{/images/logo-puppy.svg}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
@@ -12,16 +14,37 @@
 <body>
 <header class="topbar">
     <div class="topbar-inner">
-        <div class="brand">
+        <a class="brand" th:href="@{/}">
             <img class="brand-logo" th:src="@{/images/logo-puppy.svg}" alt="Logo Cachorrinho Anna Pet Sitter">
             <div>
                 <h1 class="brand-title">Painel Admin • Atualizações</h1>
-                <p class="brand-subtitle">Histórico de ações realizadas por Anna e Admin</p>
+                <p class="brand-subtitle">Histórico de ações realizadas por Anna Carol e Admin</p>
             </div>
-        </div>
+        </a>
         <div class="topbar-actions">
-            <span class="user-pill" th:text="${displayName}">Admin</span>
-            <a class="btn btn-secondary" th:href="@{/}">← Voltar ao Painel</a>
+            <div class="header-buttons">
+                <a class="btn btn-secondary" th:href="@{/}">← Voltar ao Painel</a>
+            </div>
+
+            <div class="topbar-divider" aria-hidden="true"></div>
+
+            <div class="header-profile-group">
+                <div class="user-profile-pill" th:title="'Perfil conectado: ' + ${displayName}">
+                    <span class="user-avatar" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                    </span>
+                    <div class="user-profile-info">
+                        <span class="user-profile-name" th:text="${displayName}">Admin</span>
+                        <span class="user-profile-role" th:text="${userRoleLabel}">Administrador</span>
+                    </div>
+                </div>
+                <form th:action="@{/logout}" method="post" class="logout-form">
+                    <button type="submit" class="btn btn-secondary btn-sm">Sair</button>
+                </form>
+            </div>
         </div>
     </div>
 </header>
