@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,42 +8,44 @@
     <link rel="shortcut icon" type="image/svg+xml" th:href="@{/images/logo-puppy.svg}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Quicksand:wght@500;600;700&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
-
 <body>
-    <main class="login-shell">
-        <section class="login-card">
-            <img class="brand-logo" th:src="@{/images/logo-puppy.svg}" alt="Logo Cachorrinho Anna Pet Sitter">
-            <h1 class="brand-title">Anna Pet Sitter</h1>
-            <p class="brand-subtitle"> Acesso exclusivo</p>
+<main class="login-shell">
+    <section class="login-card">
+        <img class="brand-logo" th:src="@{/images/logo-puppy.svg}" alt="Logo Cachorrinho Anna Pet Sitter">
+        <h1 class="brand-title" style="font-size: 1.5rem;">Anna Pet Sitter</h1>
+        <p class="brand-subtitle">Painel de Gestão • Acesso exclusivo</p>
 
-            <div class="alert alert-error" th:if="${param.error}">
-                Usuário ou senha inválidos.
-            </div>
-            <div class="alert alert-info" th:if="${param.logout}">
-                Sessão encerrada com segurança.
-            </div>
+        <div class="alert alert-error" th:if="${param.error}">
+            Usuário ou senha inválidos.
+        </div>
+        <div class="alert alert-info" th:if="${param.logout}">
+            Sessão encerrada com segurança.
+        </div>
 
-            <form class="login-form" th:action="@{/login}" method="post">
-                <div class="form-group">
-                    <label for="username">Usuário</label>
-                    <input id="username" name="username" type="text" placeholder="Digite seu usuário" required
-                        autofocus>
-                </div>
-                <div class="form-group">
-                    <label for="password">Senha</label>
-                    <input id="password" name="password" type="password" placeholder="Digite sua senha" required>
-                </div>
-                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 6px;">
-                    Entrar no Painel
-                </button>
-            </form>
-        </section>
-    </main>
+        <form class="login-form" th:action="@{/login}" method="post">
+            <div class="form-group">
+                <label for="username">Usuário</label>
+                <input id="username" name="username" type="text" placeholder="Digite seu usuário" required autofocus>
+            </div>
+            <div class="form-group">
+                <label for="password">Senha</label>
+                <input id="password" name="password" type="password" placeholder="Digite sua senha" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 6px; height: 40px;">
+                <i data-lucide="log-in"></i>
+                <span>Entrar no Painel</span>
+            </button>
+        </form>
+    </section>
+</main>
+<script>
+    window.addEventListener("DOMContentLoaded", () => {
+        if (window.lucide) window.lucide.createIcons();
+    });
+</script>
 </body>
-
 </html>

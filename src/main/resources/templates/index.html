@@ -10,8 +10,9 @@
     <link rel="shortcut icon" type="image/svg+xml" th:href="@{/images/logo-puppy.svg}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body>
 <header class="topbar">
@@ -20,14 +21,20 @@
             <img class="brand-logo" th:src="@{/images/logo-puppy.svg}" alt="Logo Cachorrinho Anna Pet Sitter">
             <div>
                 <h1 class="brand-title">Anna Pet Sitter</h1>
-                <p class="brand-subtitle">Painel de Cuidados &amp; Agenda</p>
+                <p class="brand-subtitle">Gestão de Cuidados &amp; Agenda</p>
             </div>
         </a>
 
         <div class="topbar-actions">
             <div class="header-buttons">
-                <a class="btn btn-secondary" th:if="${isAdmin}" th:href="@{/admin}">Atualizações Admin</a>
-                <button id="btnOpenNewPet" type="button" class="btn btn-primary">+ Cadastrar Pet</button>
+                <a class="btn btn-secondary" th:if="${isAdmin}" th:href="@{/admin}">
+                    <i data-lucide="activity"></i>
+                    <span>Atualizações Admin</span>
+                </a>
+                <button id="btnOpenNewPet" type="button" class="btn btn-primary">
+                    <i data-lucide="plus"></i>
+                    <span>Cadastrar Pet</span>
+                </button>
             </div>
 
             <div class="topbar-divider" aria-hidden="true"></div>
@@ -35,10 +42,7 @@
             <div class="header-profile-group">
                 <div class="user-profile-pill" th:title="'Perfil conectado: ' + ${displayName}">
                     <span class="user-avatar" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                        </svg>
+                        <i data-lucide="user"></i>
                     </span>
                     <div class="user-profile-info">
                         <span class="user-profile-name" th:text="${displayName}">Anna Carol</span>
@@ -46,7 +50,10 @@
                     </div>
                 </div>
                 <form th:action="@{/logout}" method="post" class="logout-form">
-                    <button type="submit" class="btn btn-secondary btn-sm">Sair</button>
+                    <button type="submit" class="btn btn-ghost btn-sm" title="Encerrar sessão">
+                        <i data-lucide="log-out"></i>
+                        <span>Sair</span>
+                    </button>
                 </form>
             </div>
         </div>
@@ -54,23 +61,50 @@
 </header>
 
 <main class="container">
-    <!-- Resumo rápido -->
+    <!-- Indicadores Estatísticos -->
     <section class="summary-strip" aria-label="Resumo do painel">
         <article class="stat-card">
-            <div class="stat-label">Pets Cadastrados</div>
-            <div class="stat-value" id="statTotalPets">0</div>
+            <div class="stat-content">
+                <div class="stat-label">Pets Cadastrados</div>
+                <div class="stat-value" id="statTotalPets">0</div>
+                <div class="stat-hint">Ativos no catálogo</div>
+            </div>
+            <div class="stat-icon stat-icon--brown" aria-hidden="true">
+                <i data-lucide="paw-print"></i>
+            </div>
         </article>
+
         <article class="stat-card">
-            <div class="stat-label">Agendamentos do Mês</div>
-            <div class="stat-value" id="statMonthAppointments">0</div>
+            <div class="stat-content">
+                <div class="stat-label">Agenda do Mês</div>
+                <div class="stat-value" id="statMonthAppointments">0</div>
+                <div class="stat-hint">Atendimentos previstos</div>
+            </div>
+            <div class="stat-icon stat-icon--caramel" aria-hidden="true">
+                <i data-lucide="calendar-days"></i>
+            </div>
         </article>
+
         <article class="stat-card">
-            <div class="stat-label">Cuidados Hoje</div>
-            <div class="stat-value" id="statTodayAppointments">0</div>
+            <div class="stat-content">
+                <div class="stat-label">Cuidados Hoje</div>
+                <div class="stat-value" id="statTodayAppointments">0</div>
+                <div class="stat-hint">Rotina do dia atual</div>
+            </div>
+            <div class="stat-icon stat-icon--terracotta" aria-hidden="true">
+                <i data-lucide="clock"></i>
+            </div>
         </article>
+
         <article class="stat-card">
-            <div class="stat-label">Concluídos no Mês</div>
-            <div class="stat-value" id="statDoneAppointments">0</div>
+            <div class="stat-content">
+                <div class="stat-label">Concluídos no Mês</div>
+                <div class="stat-value" id="statDoneAppointments">0</div>
+                <div class="stat-hint">Visitas finalizadas</div>
+            </div>
+            <div class="stat-icon stat-icon--sage" aria-hidden="true">
+                <i data-lucide="check-circle-2"></i>
+            </div>
         </article>
     </section>
 
@@ -79,15 +113,32 @@
         <div class="section-header">
             <div>
                 <h2 class="section-title">Calendário de Passeios &amp; Visitas</h2>
-                <p class="section-subtitle">Clique em um dia para ver os pets, endereços e checklist de cuidados.</p>
+                <p class="section-subtitle">Selecione um dia para consultar endereços, rotina e checklist de atendimento.</p>
             </div>
-            <div class="calendar-nav">
-                <button id="btnPrevMonth" type="button" class="btn btn-secondary btn-sm">◀</button>
-                <span id="calendarMonthLabel" class="month-label">Dezembro 2026</span>
-                <button id="btnNextMonth" type="button" class="btn btn-secondary btn-sm">▶</button>
+            <div class="calendar-toolbar">
+                <div class="month-switcher">
+                    <button id="btnPrevMonth" type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Mês anterior">
+                        <i data-lucide="chevron-left"></i>
+                    </button>
+                    <span id="calendarMonthLabel" class="month-label">Dezembro 2026</span>
+                    <button id="btnNextMonth" type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Próximo mês">
+                        <i data-lucide="chevron-right"></i>
+                    </button>
+                </div>
                 <button id="btnToday" type="button" class="btn btn-secondary btn-sm">Hoje</button>
-                <button id="btnOpenNewAppointment" type="button" class="btn btn-primary btn-sm">+ Agendar Dia</button>
+                <button id="btnOpenNewAppointment" type="button" class="btn btn-primary btn-sm">
+                    <i data-lucide="calendar-plus"></i>
+                    <span>Agendar Dia</span>
+                </button>
             </div>
+        </div>
+
+        <div class="calendar-legend" aria-label="Legenda dos tipos de cuidado">
+            <span class="legend-item"><span class="legend-dot" style="background: var(--sage-600);"></span> Passeio</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--brand-primary);"></span> Visita personalizada</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--amber-600);"></span> Alimentação</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--brand-caramel);"></span> Carinho e companhia</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--terracotta-600);"></span> Medicação</span>
         </div>
 
         <div class="calendar-layout">
@@ -104,31 +155,37 @@
                 <div id="calendarGrid" class="calendar-grid"></div>
             </div>
 
-            <aside class="day-agenda">
-                <div class="section-header" style="margin-bottom: 8px;">
+            <aside class="day-agenda" aria-label="Agenda do dia selecionado">
+                <div class="day-agenda-header">
                     <div>
-                        <h3 class="section-title" style="font-size: 1.12rem;" id="selectedDateLabel">Agenda do Dia</h3>
-                        <p class="section-subtitle" id="selectedDateSub">Selecione um dia no calendário</p>
+                        <h3 class="section-title" style="font-size: 1.08rem;" id="selectedDateLabel">Agenda do Dia</h3>
+                        <p class="section-subtitle" style="font-size: 0.78rem;" id="selectedDateSub">Selecione um dia no calendário</p>
                     </div>
-                    <button id="btnAddOnSelectedDay" type="button" class="btn btn-primary btn-sm">+ Neste dia</button>
+                    <button id="btnAddOnSelectedDay" type="button" class="btn btn-primary btn-sm">
+                        <i data-lucide="plus"></i>
+                        <span>Neste dia</span>
+                    </button>
                 </div>
                 <div id="dayAgendaList" class="agenda-list"></div>
             </aside>
         </div>
     </section>
 
-    <!-- Lista de Pets e Endereços (abaixo do calendário) -->
+    <!-- Diretório de Pets e Endereços -->
     <section class="panel-card" aria-label="Pets cadastrados">
         <div class="section-header">
             <div>
                 <h2 class="section-title">Pets Cadastrados &amp; Endereços de Busca</h2>
-                <p class="section-subtitle">Informações essenciais de rotina, medicação, tutor e local de retirada/visita.</p>
+                <p class="section-subtitle">Fichas organizadas com tutor, endereço de acesso, alimentação, rotina e observações médicas.</p>
             </div>
         </div>
 
         <div class="pets-toolbar">
-            <input id="petSearchInput" class="search-input" type="search"
-                   placeholder="Buscar por nome do pet, raça, tutor ou endereço...">
+            <div class="search-box">
+                <i data-lucide="search"></i>
+                <input id="petSearchInput" class="search-input" type="search"
+                       placeholder="Buscar por nome do pet, raça, tutor ou endereço...">
+            </div>
             <div class="region-pills" id="regionPills">
                 <button type="button" class="pill-filter active" data-region="TODAS">Todas</button>
                 <button type="button" class="pill-filter" data-region="Arniqueiras">Arniqueiras</button>
@@ -147,117 +204,141 @@
     <div class="modal-box">
         <div class="modal-header">
             <h3 id="petModalTitle" class="modal-title">Cadastrar Pet</h3>
-            <button type="button" class="btn btn-secondary btn-sm" data-close-modal="petModal">Fechar</button>
+            <button type="button" class="btn btn-ghost btn-sm btn-icon" data-close-modal="petModal" aria-label="Fechar modal">
+                <i data-lucide="x"></i>
+            </button>
         </div>
         <form id="petForm">
             <input type="hidden" id="petId">
-            <div class="form-grid">
-                <div class="form-group">
-                    <label for="petName">Nome do Pet *</label>
-                    <input id="petName" required placeholder="Ex: Thor">
-                </div>
-                <div class="form-group">
-                    <label for="petSpecies">Espécie *</label>
-                    <select id="petSpecies" required>
-                        <option th:each="sp : ${speciesList}" th:value="${sp.name()}" th:text="${sp.label}">Cachorro</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="petBreed">Raça</label>
-                    <input id="petBreed" placeholder="Ex: Golden Retriever / SRD">
-                </div>
-                <div class="form-group">
-                    <label for="petAge">Idade</label>
-                    <input id="petAge" placeholder="Ex: 3 anos">
-                </div>
-                <div class="form-group">
-                    <label for="petWeight">Peso (kg)</label>
-                    <input id="petWeight" type="number" step="0.1" min="0" placeholder="Ex: 12.5">
-                </div>
-                <div class="form-group">
-                    <label for="petSex">Sexo / Castrado</label>
-                    <div style="display: flex; gap: 8px; align-items: center;">
-                        <select id="petSex" style="flex: 1;">
-                            <option value="">Não informado</option>
-                            <option value="Macho">Macho</option>
-                            <option value="Fêmea">Fêmea</option>
+
+            <div class="form-section">
+                <h4 class="form-section-title"><i data-lucide="paw-print"></i> Identificação do Pet</h4>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="petName">Nome do Pet *</label>
+                        <input id="petName" required placeholder="Ex: Thor">
+                    </div>
+                    <div class="form-group">
+                        <label for="petSpecies">Espécie *</label>
+                        <select id="petSpecies" required>
+                            <option th:each="sp : ${speciesList}" th:value="${sp.name()}" th:text="${sp.label}">Cachorro</option>
                         </select>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;">
-                            <input id="petNeutered" type="checkbox" style="width: auto;"> Castrado
-                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label for="petBreed">Raça</label>
+                        <input id="petBreed" placeholder="Ex: Golden Retriever / SRD">
+                    </div>
+                    <div class="form-group">
+                        <label for="petAge">Idade</label>
+                        <input id="petAge" placeholder="Ex: 3 anos">
+                    </div>
+                    <div class="form-group">
+                        <label for="petWeight">Peso (kg)</label>
+                        <input id="petWeight" type="number" step="0.1" min="0" placeholder="Ex: 12.5">
+                    </div>
+                    <div class="form-group">
+                        <label for="petSex">Sexo e Castração</label>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <select id="petSex" style="flex: 1;">
+                                <option value="">Não informado</option>
+                                <option value="Macho">Macho</option>
+                                <option value="Fêmea">Fêmea</option>
+                            </select>
+                            <label class="inline-check">
+                                <input id="petNeutered" type="checkbox"> Castrado
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group full">
+                        <label for="petColor">Cor de Identificação</label>
+                        <select id="petColor">
+                            <option value="#8C5A35">Castanho (Marca)</option>
+                            <option value="#B57F50">Caramelo</option>
+                            <option value="#4A6B53">Verde Sálvia</option>
+                            <option value="#B8523E">Terracota</option>
+                            <option value="#685243">Avelã Escuro</option>
+                        </select>
                     </div>
                 </div>
+            </div>
 
-                <div class="form-group">
-                    <label for="petTutorName">Nome do Tutor *</label>
-                    <input id="petTutorName" required placeholder="Ex: Mariana Silva">
+            <div class="form-section">
+                <h4 class="form-section-title"><i data-lucide="user-round"></i> Tutor e Contato</h4>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="petTutorName">Nome do Tutor *</label>
+                        <input id="petTutorName" required placeholder="Ex: Mariana Silva">
+                    </div>
+                    <div class="form-group">
+                        <label for="petTutorPhone">WhatsApp / Telefone *</label>
+                        <input id="petTutorPhone" required placeholder="(61) 99999-9999">
+                    </div>
+                    <div class="form-group full">
+                        <label for="petEmergency">Contato de Emergência</label>
+                        <input id="petEmergency" placeholder="Nome e telefone reserva">
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label for="petTutorPhone">WhatsApp / Telefone *</label>
-                    <input id="petTutorPhone" required placeholder="(61) 99999-9999">
-                </div>
-                <div class="form-group">
-                    <label for="petEmergency">Contato de Emergência</label>
-                    <input id="petEmergency" placeholder="Nome e telefone reserva">
-                </div>
-                <div class="form-group">
-                    <label for="petRegion">Região / Bairro *</label>
-                    <select id="petRegion" required>
-                        <option value="Arniqueiras">Arniqueiras</option>
-                        <option value="Águas Claras">Águas Claras</option>
-                        <option value="Areal">Areal</option>
-                        <option value="Outra">Outra</option>
-                    </select>
-                </div>
+            </div>
 
-                <div class="form-group full">
-                    <label for="petAddress">Endereço onde buscar / visitar *</label>
-                    <input id="petAddress" required placeholder="Rua, quadra, conjunto, número ou condomínio">
+            <div class="form-section">
+                <h4 class="form-section-title"><i data-lucide="map-pin"></i> Endereço e Acesso</h4>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="petRegion">Região / Bairro *</label>
+                        <select id="petRegion" required>
+                            <option value="Arniqueiras">Arniqueiras</option>
+                            <option value="Águas Claras">Águas Claras</option>
+                            <option value="Areal">Areal</option>
+                            <option value="Outra">Outra</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="petComplement">Complemento (Bloco/Apt/Casa)</label>
+                        <input id="petComplement" placeholder="Ex: Bloco B, Apto 402">
+                    </div>
+                    <div class="form-group full">
+                        <label for="petAddress">Endereço onde buscar / visitar *</label>
+                        <input id="petAddress" required placeholder="Rua, quadra, conjunto, número ou condomínio">
+                    </div>
+                    <div class="form-group full">
+                        <label for="petAccessNotes">Acesso (Portaria / Chave / Portão)</label>
+                        <input id="petAccessNotes" placeholder="Ex: Chave na portaria, senha 1234">
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label for="petComplement">Complemento (Bloco/Apt/Casa)</label>
-                    <input id="petComplement" placeholder="Ex: Bloco B, Apto 402">
-                </div>
-                <div class="form-group">
-                    <label for="petAccessNotes">Acesso (Portaria / Chave / Portão)</label>
-                    <input id="petAccessNotes" placeholder="Ex: Chave na portaria, senha 1234">
-                </div>
+            </div>
 
-                <div class="form-group full">
-                    <label for="petFeeding">Alimentação e Água</label>
-                    <textarea id="petFeeding" placeholder="Quantidade de ração, horários, petiscos permitidos, troca de água..."></textarea>
-                </div>
-                <div class="form-group full">
-                    <label for="petWalk">Passeios e Brincadeiras</label>
-                    <textarea id="petWalk" placeholder="Duração do passeio, tipo de coleira/peitoral, comportamento com outros cães..."></textarea>
-                </div>
-                <div class="form-group">
-                    <label for="petMedications">Medicações / Alergias</label>
-                    <textarea id="petMedications" placeholder="Remédios, horários, alergias ou cuidados veterinários"></textarea>
-                </div>
-                <div class="form-group">
-                    <label for="petPersonality">Temperamento e Carinho</label>
-                    <textarea id="petPersonality" placeholder="Medos (fogos/chuva), brinquedos favoritos, rotina de carinho..."></textarea>
-                </div>
-                <div class="form-group">
-                    <label for="petVetInfo">Veterinário de Confiança</label>
-                    <input id="petVetInfo" placeholder="Clínica / Dr(a) e telefone">
-                </div>
-                <div class="form-group">
-                    <label for="petColor">Cor do Card</label>
-                    <select id="petColor">
-                        <option value="#C6976A">Caramelo (Padrão)</option>
-                        <option value="#7B4B2A">Chocolate</option>
-                        <option value="#A84438">Terracota</option>
-                        <option value="#4D7048">Sálvia</option>
-                        <option value="#8E6B53">Avelã</option>
-                    </select>
+            <div class="form-section" style="margin-bottom: 0;">
+                <h4 class="form-section-title"><i data-lucide="heart-pulse"></i> Rotina, Alimentação e Saúde</h4>
+                <div class="form-grid">
+                    <div class="form-group full">
+                        <label for="petFeeding">Alimentação e Água</label>
+                        <textarea id="petFeeding" placeholder="Quantidade de ração, horários, petiscos permitidos, troca de água..."></textarea>
+                    </div>
+                    <div class="form-group full">
+                        <label for="petWalk">Passeios e Brincadeiras</label>
+                        <textarea id="petWalk" placeholder="Duração do passeio, tipo de coleira/peitoral, comportamento com outros cães..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="petMedications">Medicações / Alergias</label>
+                        <textarea id="petMedications" placeholder="Remédios, horários, alergias ou cuidados veterinários"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="petPersonality">Temperamento e Carinho</label>
+                        <textarea id="petPersonality" placeholder="Medos (fogos/chuva), brinquedos favoritos, rotina de carinho..."></textarea>
+                    </div>
+                    <div class="form-group full">
+                        <label for="petVetInfo">Veterinário de Confiança</label>
+                        <input id="petVetInfo" placeholder="Clínica / Dr(a) e telefone">
+                    </div>
                 </div>
             </div>
 
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-close-modal="petModal">Cancelar</button>
-                <button type="submit" class="btn btn-primary">Salvar Pet</button>
+                <button type="submit" id="btnSavePet" class="btn btn-primary">
+                    <i data-lucide="check"></i>
+                    <span>Salvar Pet</span>
+                </button>
             </div>
         </form>
     </div>
@@ -268,7 +349,9 @@
     <div class="modal-box" style="max-width: 560px;">
         <div class="modal-header">
             <h3 id="appointmentModalTitle" class="modal-title">Agendar Cuidado</h3>
-            <button type="button" class="btn btn-secondary btn-sm" data-close-modal="appointmentModal">Fechar</button>
+            <button type="button" class="btn btn-ghost btn-sm btn-icon" data-close-modal="appointmentModal" aria-label="Fechar modal">
+                <i data-lucide="x"></i>
+            </button>
         </div>
         <form id="appointmentForm">
             <input type="hidden" id="appointmentId">
@@ -282,7 +365,7 @@
                     <input id="apptDate" type="date" required>
                 </div>
                 <div class="form-group">
-                    <label for="apptServiceType">O que fazer *</label>
+                    <label for="apptServiceType">Tipo de Cuidado *</label>
                     <select id="apptServiceType" required>
                         <option th:each="st : ${serviceTypes}" th:value="${st.name()}" th:text="${st.label}">Visita personalizada</option>
                     </select>
@@ -311,7 +394,10 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-close-modal="appointmentModal">Cancelar</button>
-                <button type="submit" class="btn btn-primary">Salvar Agendamento</button>
+                <button type="submit" id="btnSaveAppointment" class="btn btn-primary">
+                    <i data-lucide="check"></i>
+                    <span>Salvar Agendamento</span>
+                </button>
             </div>
         </form>
     </div>
@@ -322,13 +408,16 @@
     <div class="modal-box">
         <div class="modal-header">
             <h3 id="petDetailTitle" class="modal-title">Ficha do Pet</h3>
-            <button type="button" class="btn btn-secondary btn-sm" data-close-modal="petDetailModal">Fechar</button>
+            <button type="button" class="btn btn-ghost btn-sm btn-icon" data-close-modal="petDetailModal" aria-label="Fechar modal">
+                <i data-lucide="x"></i>
+            </button>
         </div>
         <div id="petDetailBody"></div>
     </div>
 </div>
 
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
 <script th:src="@{/js/dashboard.js}"></script>
 </body>
 </html>
-
