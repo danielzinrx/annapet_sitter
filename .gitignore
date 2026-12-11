@@ -17,3 +17,6 @@ target/
 .env
 *.log
 
+# Local agent skills
+.agents/skills/codemakers-design/
+
