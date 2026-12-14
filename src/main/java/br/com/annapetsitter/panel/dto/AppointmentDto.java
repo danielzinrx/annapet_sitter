@@ -2,11 +2,18 @@ package br.com.annapetsitter.panel.dto;
 
 import br.com.annapetsitter.panel.model.AppointmentStatus;
 import br.com.annapetsitter.panel.model.CareAppointment;
+import br.com.annapetsitter.panel.model.PaymentStatus;
 import br.com.annapetsitter.panel.model.PetSpecies;
 import br.com.annapetsitter.panel.model.ServiceType;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
+import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 
 public class AppointmentDto {
 
@@ -24,14 +31,26 @@ public class AppointmentDto {
             boolean checklistFed,
             boolean checklistWalked,
             boolean checklistAffection,
-            String notes
+            String notes,
+            String reportNotes,
+            @DecimalMin(value = "0.0", message = "Valor da visita não pode ser negativo")
+            @DecimalMax(value = "99999.99", message = "Valor da visita inválido")
+            BigDecimal price,
+            PaymentStatus paymentStatus,
+            /** Quando true, salva mesmo que o horário conflite com outro cuidado. */
+            Boolean allowConflict,
+            /** Recorrência (somente na criação): dias da semana em que a visita se repete. */
+            List<DayOfWeek> repeatWeekdays,
+            /** Recorrência (somente na criação): última data da série. */
+            LocalDate repeatUntil
     ) {}
 
     public record StatusPatchRequest(
             AppointmentStatus status,
             Boolean checklistFed,
             Boolean checklistWalked,
-            Boolean checklistAffection
+            Boolean checklistAffection,
+            PaymentStatus paymentStatus
     ) {}
 
     public record Response(
@@ -41,6 +60,11 @@ public class AppointmentDto {
             PetSpecies petSpecies,
             String petRegion,
             String pickupAddress,
+            String petAddressComplement,
+            String petAccessNotes,
+            String petMedications,
+            String petTutorName,
+            String petTutorPhone,
             String petAvatarColor,
             LocalDate serviceDate,
             LocalTime startTime,
@@ -53,17 +77,30 @@ public class AppointmentDto {
             boolean checklistWalked,
             boolean checklistAffection,
             String notes,
+            String reportNotes,
+            BigDecimal price,
+            PaymentStatus paymentStatus,
+            String paymentStatusLabel,
+            String seriesId,
+            LocalDateTime startedAt,
+            LocalDateTime finishedAt,
             String updatedBy
     ) {
         public static Response fromEntity(CareAppointment appointment) {
+            var pet = appointment.getPet();
             return new Response(
                     appointment.getId(),
-                    appointment.getPet().getId(),
-                    appointment.getPet().getName(),
-                    appointment.getPet().getSpecies(),
-                    appointment.getPet().getRegion(),
-                    appointment.getPet().getPickupAddress(),
-                    appointment.getPet().getAvatarColor(),
+                    pet.getId(),
+                    pet.getName(),
+                    pet.getSpecies(),
+                    pet.getRegion(),
+                    pet.getPickupAddress(),
+                    pet.getAddressComplement(),
+                    pet.getAccessNotes(),
+                    pet.getMedications(),
+                    pet.getTutorName(),
+                    pet.getTutorPhone(),
+                    pet.getAvatarColor(),
                     appointment.getServiceDate(),
                     appointment.getStartTime(),
                     appointment.getEndTime(),
@@ -75,9 +112,15 @@ public class AppointmentDto {
                     appointment.isChecklistWalked(),
                     appointment.isChecklistAffection(),
                     appointment.getNotes(),
+                    appointment.getReportNotes(),
+                    appointment.getPrice(),
+                    appointment.getPaymentStatus(),
+                    appointment.getPaymentStatus().getLabel(),
+                    appointment.getSeriesId(),
+                    appointment.getStartedAt(),
+                    appointment.getFinishedAt(),
                     appointment.getUpdatedBy()
             );
         }
     }
 }
-

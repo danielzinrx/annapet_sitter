@@ -110,6 +110,8 @@ public class PetService {
         pet.setWalkNotes(trimToNull(request.walkNotes()));
         pet.setPersonalityNotes(trimToNull(request.personalityNotes()));
         pet.setVetInfo(trimToNull(request.vetInfo()));
+        pet.setVaccineNotes(trimToNull(request.vaccineNotes()));
+        pet.setDefaultPrice(request.defaultPrice());
         String color = trimToNull(request.avatarColor());
         pet.setAvatarColor(color != null ? color : "#C6976A");
     }

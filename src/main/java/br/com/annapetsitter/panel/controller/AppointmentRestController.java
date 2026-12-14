@@ -4,6 +4,7 @@ import br.com.annapetsitter.panel.dto.AppointmentDto;
 import br.com.annapetsitter.panel.service.AppointmentService;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -28,6 +29,13 @@ public class AppointmentRestController {
         int targetYear = year != null ? year : now.getYear();
         int targetMonth = month != null ? month : now.getMonthValue();
         return appointmentService.listByMonth(targetYear, targetMonth);
+    }
+
+    @GetMapping("/day")
+    public List<AppointmentDto.Response> listByDay(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
+    ) {
+        return appointmentService.listByDay(date);
     }
 
     @GetMapping("/pet/{petId}")
@@ -64,8 +72,12 @@ public class AppointmentRestController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id, Authentication authentication) {
-        appointmentService.delete(id, authentication.getName());
+    public void delete(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "single") String scope,
+            Authentication authentication
+    ) {
+        appointmentService.delete(id, "series".equalsIgnoreCase(scope), authentication.getName());
     }
 }
 

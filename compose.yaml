@@ -6,12 +6,14 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-annapet_sitter}
       POSTGRES_USER: ${POSTGRES_USER:-annapet_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-troque_esta_senha_db}
-    ports:
-      - "5432:5432"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+      TZ: America/Sao_Paulo
+    # O banco NÃO é publicado na rede. Para acessar do próprio computador (ex.: DBeaver),
+    # descomente a linha abaixo (escuta apenas em 127.0.0.1).
+    # ports:
+    #   - "127.0.0.1:5432:5432"
     volumes:
       - annapet_pgdata:/var/lib/postgresql/data
-      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-annapet_user} -d ${POSTGRES_DB:-annapet_sitter}"]
       interval: 5s
@@ -28,16 +30,17 @@ services:
       db:
         condition: service_healthy
     environment:
+      TZ: America/Sao_Paulo
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-annapet_sitter}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-annapet_user}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-troque_esta_senha_db}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
       APP_ADMIN_USERNAME: ${APP_ADMIN_USERNAME:-admin}
-      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-admin123_trocar}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:?Defina APP_ADMIN_PASSWORD no arquivo .env}
       APP_ANNA_USERNAME: ${APP_ANNA_USERNAME:-anna}
-      APP_ANNA_PASSWORD: ${APP_ANNA_PASSWORD:-anna123_trocar}
+      APP_ANNA_PASSWORD: ${APP_ANNA_PASSWORD:?Defina APP_ANNA_PASSWORD no arquivo .env}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
     ports:
       - "${APP_PORT:-8080}:8080"
 
 volumes:
   annapet_pgdata:
-

@@ -14,6 +14,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class DataInitializer implements CommandLineRunner {
 
+    private static final int MIN_PASSWORD_LENGTH = 10;
+
     private final AppUserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -47,6 +49,7 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void ensureUser(String username, String displayName, String rawPassword, UserRole role) {
+        validatePassword(username, rawPassword);
         AppUser user = userRepository.findByUsername(username).orElse(null);
         if (user == null) {
             user = new AppUser();
@@ -58,9 +61,33 @@ public class DataInitializer implements CommandLineRunner {
             userRepository.save(user);
             return;
         }
+        boolean changed = false;
         if (!displayName.equals(user.getDisplayName())) {
             user.setDisplayName(displayName);
+            changed = true;
+        }
+        // A senha do .env é a fonte da verdade: trocar no .env e reiniciar atualiza a senha no banco.
+        if (!passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
+            user.setPasswordHash(passwordEncoder.encode(rawPassword));
+            changed = true;
+        }
+        if (user.getRole() != role || !user.isActive()) {
+            user.setRole(role);
+            user.setActive(true);
+            changed = true;
+        }
+        if (changed) {
             userRepository.save(user);
+        }
+    }
+
+    private void validatePassword(String username, String rawPassword) {
+        if (rawPassword == null || rawPassword.isBlank()
+                || rawPassword.toLowerCase().startsWith("troque")
+                || rawPassword.length() < MIN_PASSWORD_LENGTH) {
+            throw new IllegalStateException(
+                    "Defina uma senha real (mínimo de " + MIN_PASSWORD_LENGTH + " caracteres) para o usuário '"
+                            + username + "' no arquivo .env antes de iniciar o painel.");
         }
     }
 }

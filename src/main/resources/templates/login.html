@@ -22,8 +22,11 @@
             <h1 class="brand-title">Anna Pet Sitter</h1>
             <p class="brand-subtitle"> Acesso exclusivo</p>
 
-            <div class="alert alert-error" th:if="${param.error}">
+            <div class="alert alert-error" th:if="${param.error}" role="alert">
                 Usuário ou senha inválidos.
+            </div>
+            <div class="alert alert-error" th:if="${param.locked}" role="alert">
+                Muitas tentativas incorretas. Aguarde alguns minutos e tente novamente.
             </div>
             <div class="alert alert-info" th:if="${param.logout}">
                 Sessão encerrada com segurança.
@@ -33,11 +36,11 @@
                 <div class="form-group">
                     <label for="username">Usuário</label>
                     <input id="username" name="username" type="text" placeholder="Digite seu usuário" required
-                        autofocus>
+                        autofocus autocomplete="username" autocapitalize="none">
                 </div>
                 <div class="form-group">
                     <label for="password">Senha</label>
-                    <input id="password" name="password" type="password" placeholder="Digite sua senha" required>
+                    <input id="password" name="password" type="password" placeholder="Digite sua senha" required autocomplete="current-password">
                 </div>
                 <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 6px;">
                     Entrar no Painel

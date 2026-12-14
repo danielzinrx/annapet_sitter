@@ -70,6 +70,12 @@ public class Pet {
     @Column(name = "vet_info", length = 255)
     private String vetInfo;
 
+    @Column(name = "vaccine_notes", columnDefinition = "TEXT")
+    private String vaccineNotes;
+
+    @Column(name = "default_price", precision = 8, scale = 2)
+    private BigDecimal defaultPrice;
+
     @Column(name = "avatar_color", nullable = false, length = 20)
     private String avatarColor = "#C6976A";
 
@@ -241,6 +247,22 @@ public class Pet {
 
     public void setVetInfo(String vetInfo) {
         this.vetInfo = vetInfo;
+    }
+
+    public String getVaccineNotes() {
+        return vaccineNotes;
+    }
+
+    public void setVaccineNotes(String vaccineNotes) {
+        this.vaccineNotes = vaccineNotes;
+    }
+
+    public BigDecimal getDefaultPrice() {
+        return defaultPrice;
+    }
+
+    public void setDefaultPrice(BigDecimal defaultPrice) {
+        this.defaultPrice = defaultPrice;
     }
 
     public String getAvatarColor() {
