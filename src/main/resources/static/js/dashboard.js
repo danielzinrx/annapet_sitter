@@ -8,9 +8,16 @@
     "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
     "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
   ];
-  const PET_DEFAULT_COLOR = "#C6976A";
-  const DARK_TEXT = "#3D2618";
-  const DARK_TEXT_LUMINANCE = 0.0245; // luminância relativa de #3D2618
+  const SERVICE_ICONS = {
+    PASSEIO: "footprints",
+    VISITA_PERSONALIZADA: "home",
+    ALIMENTACAO: "utensils",
+    CARINHO_COMPANHIA: "heart",
+    MEDICACAO: "pill"
+  };
+  const PET_DEFAULT_COLOR = "#8C5A35";
+  const DARK_TEXT = "#2B1D14";
+  const DARK_TEXT_LUMINANCE = 0.0144; // luminância relativa de #2B1D14
   const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
   const $ = (id) => document.getElementById(id);
@@ -20,6 +27,7 @@
     appointments: [],      // mês exibido no calendário
     todayAppointments: [], // sempre o dia de hoje
     finance: null,
+    tutors: null,
     currentMonth: startOfMonth(new Date()),
     selectedDate: toIsoDate(new Date()),
     selectedRegion: "TODAS",
@@ -35,6 +43,12 @@
     constructor(message, status) {
       super(message);
       this.status = status;
+    }
+  }
+
+  function refreshIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === "function") {
+      window.lucide.createIcons();
     }
   }
 
@@ -56,6 +70,18 @@
   function formatBrDate(isoDate) {
     const [y, m, d] = isoDate.split("-");
     return `${d}/${m}/${y}`;
+  }
+
+  function formatWeekdayDate(isoDate) {
+    const [y, m, d] = isoDate.split("-").map(Number);
+    const weekday = new Date(y, m - 1, d).toLocaleDateString("pt-BR", { weekday: "long" });
+    return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)}, ${formatBrDate(isoDate)}`;
+  }
+
+  function longDateLabel(isoDate) {
+    const [y, m, d] = isoDate.split("-").map(Number);
+    return new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" })
+      .format(new Date(y, m - 1, d));
   }
 
   function hm(time) {
@@ -105,12 +131,6 @@
     return money.format(Number(value || 0));
   }
 
-  function longDateLabel(isoDate) {
-    const [y, m, d] = isoDate.split("-").map(Number);
-    return new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" })
-      .format(new Date(y, m - 1, d));
-  }
-
   async function apiFetch(url, options = {}) {
     const method = (options.method || "GET").toUpperCase();
     const headers = { Accept: "application/json", ...(options.headers || {}) };
@@ -141,12 +161,15 @@
   }
 
   function toast(message, type = "success") {
-    const region = $("toastRegion");
+    const container = $("toastContainer");
     const el = document.createElement("div");
-    el.className = `toast toast-${type}`;
-    el.textContent = message;
-    region.appendChild(el);
-    setTimeout(() => el.remove(), type === "error" ? 7000 : 3500);
+    el.className = `toast toast--${type}`;
+    const icon = type === "success" ? "check-circle-2" : "alert-circle";
+    const color = type === "success" ? "var(--sage-600)" : "var(--terracotta-600)";
+    el.innerHTML = `<i data-lucide="${icon}" style="width:16px;height:16px;color:${color};flex-shrink:0;"></i><span>${escapeHtml(message)}</span>`;
+    container.appendChild(el);
+    refreshIcons();
+    setTimeout(() => el.remove(), type === "error" ? 7000 : 3600);
   }
 
   function reportError(err) {
@@ -164,12 +187,25 @@
     }
   }
 
-  async function withBusy(button, action) {
-    if (button) button.disabled = true;
+  async function withBusy(button, action, loadingText = "Salvando...") {
+    if (button) {
+      button.dataset.originalHtml = button.innerHTML;
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      button.textContent = loadingText;
+    }
     try {
       return await action();
     } finally {
-      if (button) button.disabled = false;
+      if (button) {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+        if (button.dataset.originalHtml) {
+          button.innerHTML = button.dataset.originalHtml;
+          delete button.dataset.originalHtml;
+          refreshIcons();
+        }
+      }
     }
   }
 
@@ -178,7 +214,7 @@
   const modalStack = [];
   const FOCUSABLE = [
     "a[href]", "button:not([disabled])", "input:not([type=hidden]):not([disabled])",
-    "select:not([disabled])", "textarea:not([disabled])", "summary", '[tabindex]:not([tabindex="-1"])'
+    "select:not([disabled])", "textarea:not([disabled])", '[tabindex]:not([tabindex="-1"])'
   ].join(",");
 
   function visibleFocusables(container) {
@@ -186,11 +222,13 @@
   }
 
   function openModal(id, opener, onDismiss) {
+    closeAllMenus();
     const backdrop = $(id);
     backdrop.classList.add("open");
     backdrop.setAttribute("aria-hidden", "false");
     document.body.classList.add("modal-open");
     modalStack.push({ id, opener: opener || document.activeElement, onDismiss });
+    refreshIcons();
     const box = backdrop.querySelector(".modal-box");
     const first = box.querySelector(
       "input:not([type=hidden]):not([type=checkbox]), select, textarea, #choiceActions button"
@@ -211,7 +249,17 @@
   }
 
   document.addEventListener("keydown", (event) => {
-    if (modalStack.length === 0) return;
+    if (modalStack.length === 0) {
+      if (event.key === "Escape") {
+        const openMenu = document.querySelector(".card-menu-dropdown.open");
+        if (openMenu) {
+          const toggle = openMenu.parentElement.querySelector('[data-action="toggle-menu"]');
+          closeAllMenus();
+          if (toggle) toggle.focus();
+        }
+      }
+      return;
+    }
     const top = modalStack[modalStack.length - 1];
     if (event.key === "Escape") {
       event.preventDefault();
@@ -281,6 +329,30 @@
     return result === true;
   }
 
+  // ----------------------------------------------------------------- menus
+
+  function closeAllMenus() {
+    document.querySelectorAll(".card-menu-dropdown.open").forEach((menu) => {
+      menu.classList.remove("open");
+      const toggle = menu.parentElement.querySelector('[data-action="toggle-menu"]');
+      if (toggle) toggle.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  function toggleMenu(button) {
+    const menu = button.parentElement.querySelector(".card-menu-dropdown");
+    const wasOpen = menu.classList.contains("open");
+    closeAllMenus();
+    if (!wasOpen) {
+      menu.classList.add("open");
+      button.setAttribute("aria-expanded", "true");
+    }
+  }
+
+  function menuItem(icon, label, attrs, variant = "") {
+    return `<button type="button" class="menu-item ${variant}" ${attrs}><i data-lucide="${icon}"></i><span>${escapeHtml(label)}</span></button>`;
+  }
+
   // ------------------------------------------------------------ carregamento
 
   async function loadPets() {
@@ -345,11 +417,13 @@
     const failed = results.find((r) => r.status === "rejected");
     if (failed) console.error(failed.reason);
     state.lastLoadedAt = Date.now();
+    refreshIcons();
   }
 
   async function loadAll() {
     const petsPromise = loadPets().catch((err) => showError($("petsGrid"), err.message));
     await Promise.all([petsPromise, loadSchedule()]);
+    refreshIcons();
   }
 
   // ------------------------------------------------------------------ render
@@ -359,15 +433,17 @@
     const pending = active
       .filter((a) => a.status === "AGENDADO" || a.status === "EM_ANDAMENTO")
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
-    $("statPendingToday").textContent = pending.length;
+    $("statTodayAppointments").textContent = active.length;
+    $("statTodayHint").textContent = active.length === 0
+      ? "Nenhuma visita hoje"
+      : `${pending.length} ${pending.length === 1 ? "pendente" : "pendentes"}`;
 
     const now = new Date();
     const nowHm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
     const next = pending.find((a) => a.status === "EM_ANDAMENTO" || hm(a.startTime) >= nowHm) || pending[0];
     $("statNextVisit").textContent = next ? `${hm(next.startTime)} · ${next.petName}` : "Nada pendente";
 
-    const monthActive = state.appointments.filter((a) => a.status !== "CANCELADO");
-    $("statMonthAppointments").textContent = monthActive.length;
+    $("statMonthAppointments").textContent = state.appointments.filter((a) => a.status !== "CANCELADO").length;
     $("statDoneAppointments").textContent = state.appointments.filter((a) => a.status === "CONCLUIDO").length;
   }
 
@@ -387,84 +463,117 @@
     return lines.join("\n\n");
   }
 
+  function checkPill(appt, field, label, disabled) {
+    const checked = appt[field];
+    return `
+      <label class="check-pill ${checked ? "is-checked" : ""}">
+        <input type="checkbox" data-action="toggle-check" data-field="${field}" data-id="${appt.id}" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""}>
+        <span>${label}</span>
+      </label>`;
+  }
+
   function appointmentCard(appt) {
     const wa = whatsappNumber(appt.petTutorPhone);
     const canceled = appt.status === "CANCELADO";
     const done = appt.status === "CONCLUIDO";
-    const time = `${hm(appt.startTime)}${appt.endTime ? `–${hm(appt.endTime)}` : ""}`;
+    const paid = appt.paymentStatus === "PAGO";
+    const iconName = SERVICE_ICONS[appt.serviceType] || "paw-print";
+    const time = `${hm(appt.startTime)}${appt.endTime ? ` – ${hm(appt.endTime)}` : ""}`;
     const exec = [];
     if (appt.startedAt) exec.push(`Iniciada às ${appt.startedAt.slice(11, 16)}`);
     if (appt.finishedAt) exec.push(`concluída às ${appt.finishedAt.slice(11, 16)}`);
 
     const primary = [];
     if (appt.status === "AGENDADO") {
-      primary.push(`<button type="button" class="btn btn-primary btn-sm" data-action="start-appt" data-id="${appt.id}">▶ Iniciar</button>`);
-      primary.push(`<button type="button" class="btn btn-secondary btn-sm" data-action="finish-appt" data-id="${appt.id}">✓ Concluir</button>`);
+      primary.push(`<button type="button" class="btn btn-primary btn-sm" data-action="start-appt" data-id="${appt.id}"><i data-lucide="play"></i><span>Iniciar</span></button>`);
+      primary.push(`<button type="button" class="btn btn-sage btn-sm" data-action="finish-appt" data-id="${appt.id}"><i data-lucide="check"></i><span>Concluir</span></button>`);
     } else if (appt.status === "EM_ANDAMENTO") {
-      primary.push(`<button type="button" class="btn btn-primary btn-sm" data-action="finish-appt" data-id="${appt.id}">✓ Concluir</button>`);
+      primary.push(`<button type="button" class="btn btn-primary btn-sm" data-action="finish-appt" data-id="${appt.id}"><i data-lucide="check"></i><span>Concluir</span></button>`);
     }
-    primary.push(`<a class="btn btn-secondary btn-sm" href="${mapsLink(appt.pickupAddress, appt.petRegion)}" target="_blank" rel="noopener">Mapa</a>`);
+    primary.push(`<a class="btn btn-ghost btn-sm btn-icon" href="${mapsLink(appt.pickupAddress, appt.petRegion)}" target="_blank" rel="noopener" title="Abrir endereço no Mapa" aria-label="Abrir endereço de ${escapeHtml(appt.petName)} no Mapa"><i data-lucide="navigation"></i></a>`);
     if (wa) {
-      primary.push(`<a class="btn btn-secondary btn-sm" href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>`);
+      primary.push(`<a class="btn btn-ghost btn-sm btn-icon" href="https://wa.me/${wa}" target="_blank" rel="noopener" title="WhatsApp do tutor" aria-label="WhatsApp do tutor de ${escapeHtml(appt.petName)}"><i data-lucide="message-circle"></i></a>`);
       if (done) {
-        primary.push(`<a class="btn btn-primary btn-sm" href="https://wa.me/${wa}?text=${encodeURIComponent(visitSummaryMessage(appt))}" target="_blank" rel="noopener">Enviar resumo</a>`);
+        primary.push(`<a class="btn btn-primary btn-sm" href="https://wa.me/${wa}?text=${encodeURIComponent(visitSummaryMessage(appt))}" target="_blank" rel="noopener"><i data-lucide="send"></i><span>Enviar resumo</span></a>`);
       }
     }
 
-    const paid = appt.paymentStatus === "PAGO";
-    const priceLine = appt.price != null
-      ? `<div class="money-line"><strong>${formatMoney(appt.price)}</strong> <span class="pay-tag pay-${appt.paymentStatus}">${escapeHtml(appt.paymentStatusLabel)}</span></div>`
-      : "";
+    const menu = [
+      menuItem("pencil", "Editar agendamento", `data-action="edit-appt" data-id="${appt.id}"`),
+      appt.price != null ? menuItem("banknote", paid ? "Marcar como pendente" : "Marcar como pago", `data-action="toggle-paid" data-id="${appt.id}"`) : "",
+      !canceled && !done ? menuItem("circle-slash", "Cancelar visita", `data-action="cancel-appt" data-id="${appt.id}"`) : "",
+      '<div class="menu-divider"></div>',
+      menuItem("trash-2", "Excluir", `data-action="delete-appt" data-id="${appt.id}"`, "menu-item--danger")
+    ].join("");
 
     return `
-      <article class="agenda-item status-${appt.status}" data-appt-id="${appt.id}">
+      <article class="agenda-item service-${appt.serviceType} status-${appt.status}" data-appt-id="${appt.id}">
         <div class="agenda-top">
-          <div>
-            <strong class="agenda-pet">${escapeHtml(appt.petName)}</strong>
-            <div class="pet-meta"><span class="agenda-time">${time}</span> • ${escapeHtml(appt.serviceTypeLabel)}${appt.seriesId ? ' • <span class="series-tag">↻ recorrente</span>' : ""}</div>
+          <div style="min-width: 0;">
+            <div class="agenda-pet-name">${escapeHtml(appt.petName)}</div>
+            <div class="agenda-meta">
+              <i data-lucide="clock"></i>
+              <span>${time}</span>
+              ${appt.seriesId ? '<span class="series-tag"><i data-lucide="repeat"></i> recorrente</span>' : ""}
+            </div>
+            <span class="service-tag service-tag--${appt.serviceType}">
+              <i data-lucide="${iconName}"></i>
+              <span>${escapeHtml(appt.serviceTypeLabel)}</span>
+            </span>
           </div>
           <span class="badge badge-${appt.status}">${escapeHtml(appt.statusLabel)}</span>
         </div>
 
-        <div class="agenda-info">
-          <div><span aria-hidden="true">📍</span> ${escapeHtml(appt.petRegion)} — ${escapeHtml(appt.pickupAddress)}${appt.petAddressComplement ? ` (${escapeHtml(appt.petAddressComplement)})` : ""}</div>
-          ${appt.petAccessNotes ? `<div><span aria-hidden="true">🔑</span> ${escapeHtml(appt.petAccessNotes)}</div>` : ""}
-          ${appt.petMedications ? `<div class="alert-line"><span aria-hidden="true">💊</span> <strong>Atenção:</strong> ${escapeHtml(appt.petMedications)}</div>` : ""}
+        <div class="agenda-meta">
+          <i data-lucide="map-pin"></i>
+          <span>${escapeHtml(appt.petRegion)} — ${escapeHtml(appt.pickupAddress)}${appt.petAddressComplement ? ` (${escapeHtml(appt.petAddressComplement)})` : ""}</span>
         </div>
+        ${appt.petAccessNotes ? `
+          <div class="agenda-meta"><i data-lucide="key-round"></i><span>${escapeHtml(appt.petAccessNotes)}</span></div>` : ""}
+        ${appt.petMedications ? `
+          <div class="agenda-notes agenda-notes--alert"><i data-lucide="pill"></i><span><strong>Atenção:</strong> ${escapeHtml(appt.petMedications)}</span></div>` : ""}
 
         <div class="checklist-row">
-          <label class="check"><input type="checkbox" data-action="toggle-check" data-field="checklistFed" data-id="${appt.id}" ${appt.checklistFed ? "checked" : ""} ${canceled ? "disabled" : ""}> Ração/Água</label>
-          <label class="check"><input type="checkbox" data-action="toggle-check" data-field="checklistWalked" data-id="${appt.id}" ${appt.checklistWalked ? "checked" : ""} ${canceled ? "disabled" : ""}> Passeio</label>
-          <label class="check"><input type="checkbox" data-action="toggle-check" data-field="checklistAffection" data-id="${appt.id}" ${appt.checklistAffection ? "checked" : ""} ${canceled ? "disabled" : ""}> Carinho</label>
+          ${checkPill(appt, "checklistFed", "Ração/Água", canceled)}
+          ${checkPill(appt, "checklistWalked", "Passeio", canceled)}
+          ${checkPill(appt, "checklistAffection", "Carinho", canceled)}
         </div>
 
-        ${appt.notes ? `<div class="pet-meta"><span aria-hidden="true">📝</span> ${escapeHtml(appt.notes)}</div>` : ""}
-        ${exec.length ? `<div class="pet-meta">${escapeHtml(exec.join(", "))}</div>` : ""}
-        ${priceLine}
+        ${appt.notes ? `<div class="agenda-notes"><i data-lucide="file-text"></i><span>${escapeHtml(appt.notes)}</span></div>` : ""}
+        ${exec.length ? `<div class="agenda-meta agenda-meta--muted"><i data-lucide="timer"></i><span>${escapeHtml(exec.join(", "))}</span></div>` : ""}
+        ${appt.price != null ? `
+          <div class="money-line"><strong>${formatMoney(appt.price)}</strong><span class="pay-tag pay-${appt.paymentStatus}">${escapeHtml(appt.paymentStatusLabel)}</span></div>` : ""}
 
-        <div class="pet-actions">
-          ${primary.join("")}
-          <details class="more-menu">
-            <summary class="btn btn-secondary btn-sm" aria-label="Mais ações de ${escapeHtml(appt.petName)}">⋯ Mais</summary>
-            <div class="more-menu-list">
-              <button type="button" data-action="edit-appt" data-id="${appt.id}">Editar</button>
-              ${appt.price != null ? `<button type="button" data-action="toggle-paid" data-id="${appt.id}">${paid ? "Marcar como pendente" : "Marcar como pago"}</button>` : ""}
-              ${!canceled && !done ? `<button type="button" data-action="cancel-appt" data-id="${appt.id}">Cancelar visita</button>` : ""}
-              <button type="button" class="danger" data-action="delete-appt" data-id="${appt.id}">Excluir</button>
+        <div class="agenda-actions">
+          <div class="agenda-actions-group">${primary.join("")}</div>
+          <div class="agenda-actions-group">
+            <div class="card-menu-wrapper">
+              <button type="button" class="btn btn-ghost btn-sm btn-icon" data-action="toggle-menu" aria-haspopup="true" aria-expanded="false"
+                      aria-label="Mais ações de ${escapeHtml(appt.petName)}"><i data-lucide="more-vertical"></i></button>
+              <div class="card-menu-dropdown">${menu}</div>
             </div>
-          </details>
+          </div>
         </div>
       </article>`;
   }
 
+  function emptyState(icon, title, desc, actionHtml = "") {
+    return `
+      <div class="empty-state">
+        <div class="empty-state-icon"><i data-lucide="${icon}"></i></div>
+        <div class="empty-state-title">${escapeHtml(title)}</div>
+        <div class="empty-state-desc">${desc}</div>
+        ${actionHtml}
+      </div>`;
+  }
+
   function renderToday() {
-    const today = state.loadedToday;
     const items = state.todayAppointments
       .filter((a) => a.status !== "CANCELADO")
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
     const doneCount = items.filter((a) => a.status === "CONCLUIDO").length;
 
-    $("todayTitle").textContent = `Hoje • ${longDateLabel(today)}`;
+    $("todayTitle").textContent = `Hoje • ${longDateLabel(state.loadedToday)}`;
     $("todaySub").textContent = items.length === 0
       ? "Nenhuma visita marcada para hoje."
       : `${doneCount} de ${items.length} ${items.length === 1 ? "visita concluída" : "visitas concluídas"}`;
@@ -473,8 +582,9 @@
     progress.value = doneCount;
 
     $("todayList").innerHTML = items.length === 0
-      ? `<div class="empty-state">Dia livre por enquanto. Use <strong>"+ Visita hoje"</strong> para marcar um cuidado.</div>`
+      ? emptyState("sun", "Dia livre por enquanto", 'Use <strong>"Visita hoje"</strong> para marcar um cuidado.')
       : items.map(appointmentCard).join("");
+    refreshIcons();
   }
 
   function renderCalendar() {
@@ -501,9 +611,10 @@
       grid.appendChild(empty);
     }
 
-    const selectedInMonth = state.selectedDate.startsWith(`${year}-${String(month + 1).padStart(2, "0")}`);
+    const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
+    const selectedInMonth = state.selectedDate.startsWith(monthPrefix);
     for (let day = 1; day <= daysInMonth; day++) {
-      const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const iso = `${monthPrefix}-${String(day).padStart(2, "0")}`;
       const dayAppts = byDate.get(iso) || [];
       const activeCount = dayAppts.filter((a) => a.status !== "CANCELADO").length;
 
@@ -525,12 +636,11 @@
         (activeCount ? `${activeCount} ${activeCount === 1 ? "cuidado" : "cuidados"}` : "sem cuidados")
       );
 
-      let html = `<span class="day-number">${day}</span>`;
+      let html = `<span class="day-header"><span class="day-number">${day}</span>${dayAppts.length ? `<span class="day-count" aria-hidden="true">${dayAppts.length}</span>` : ""}</span>`;
       dayAppts.slice(0, 2).forEach((appt) => {
-        html += `<span class="day-chip status-${appt.status}">${escapeHtml(hm(appt.startTime))} ${escapeHtml(appt.petName)}</span>`;
+        html += `<span class="day-chip service-${appt.serviceType} status-${appt.status}">${escapeHtml(hm(appt.startTime))} ${escapeHtml(appt.petName)}</span>`;
       });
-      if (dayAppts.length > 2) html += `<span class="day-more">+${dayAppts.length - 2} mais</span>`;
-      if (activeCount) html += `<span class="day-count" aria-hidden="true">${activeCount}</span>`;
+      if (dayAppts.length > 2) html += `<span class="day-more">+${dayAppts.length - 2} outro(s)</span>`;
       cell.innerHTML = html;
       grid.appendChild(cell);
     }
@@ -546,15 +656,21 @@
   }
 
   function renderDayAgenda() {
-    $("selectedDateLabel").textContent = `Agenda • ${formatBrDate(state.selectedDate)}`;
+    $("selectedDateLabel").textContent = formatWeekdayDate(state.selectedDate);
     const dayAppts = state.appointments.filter((a) => a.serviceDate === state.selectedDate);
     $("selectedDateSub").textContent = dayAppts.length === 0
-      ? "Nenhum passeio ou visita agendada para este dia."
+      ? "Sem atendimentos programados"
       : `${dayAppts.length} ${dayAppts.length === 1 ? "cuidado programado" : "cuidados programados"}`;
 
     $("dayAgendaList").innerHTML = dayAppts.length === 0
-      ? `<div class="empty-state">Clique em "+ Neste dia" para agendar um pet.</div>`
+      ? emptyState(
+          "calendar-check",
+          "Agenda livre neste dia",
+          `Nenhum passeio ou visita marcada para ${formatBrDate(state.selectedDate)}.`,
+          `<button type="button" class="btn btn-secondary btn-sm" data-action="schedule-selected-day"><i data-lucide="plus"></i><span>Agendar neste dia</span></button>`
+        )
       : dayAppts.map(appointmentCard).join("");
+    refreshIcons();
   }
 
   function renderFinance() {
@@ -565,7 +681,8 @@
     $("financeSub").textContent = `${monthLabel} — acompanha o mês do calendário. Visitas canceladas não entram na conta.`;
 
     if (f.visits === 0) {
-      body.innerHTML = `<div class="empty-state">Nenhuma visita em ${escapeHtml(monthLabel)}.</div>`;
+      body.innerHTML = emptyState("wallet", `Nenhuma visita em ${monthLabel}`, "Quando houver visitas no mês, os valores aparecem aqui.");
+      refreshIcons();
       return;
     }
 
@@ -575,8 +692,8 @@
 
     body.innerHTML = `
       <div class="finance-cards">
-        <div class="finance-card"><span class="stat-label">A receber</span><strong class="finance-value pending">${formatMoney(f.pending)}</strong></div>
-        <div class="finance-card"><span class="stat-label">Recebido</span><strong class="finance-value paid">${formatMoney(f.paid)}</strong></div>
+        <div class="finance-card"><span class="stat-label">A receber</span><strong class="finance-value finance-value--pending">${formatMoney(f.pending)}</strong></div>
+        <div class="finance-card"><span class="stat-label">Recebido</span><strong class="finance-value finance-value--paid">${formatMoney(f.paid)}</strong></div>
         <div class="finance-card"><span class="stat-label">Total do mês</span><strong class="finance-value">${formatMoney(f.total)}</strong></div>
         <div class="finance-card"><span class="stat-label">Visitas</span><strong class="finance-value">${f.visits}</strong></div>
       </div>
@@ -602,14 +719,19 @@
   function renderPets() {
     const grid = $("petsGrid");
     $("petsSub").textContent = state.pets.length
-      ? `${state.pets.length} ${state.pets.length === 1 ? "pet exibido" : "pets exibidos"} — rotina, medicação, tutor e local de retirada/visita.`
-      : "Informações essenciais de rotina, medicação, tutor e local de retirada/visita.";
+      ? `${state.pets.length} ${state.pets.length === 1 ? "pet exibido" : "pets exibidos"} — tutor, endereço de acesso, rotina e observações médicas.`
+      : "Fichas organizadas com tutor, endereço de acesso, alimentação, rotina e observações médicas.";
 
     if (state.pets.length === 0) {
-      grid.innerHTML = `
-        <div class="empty-state" style="grid-column: 1 / -1;">
-          Nenhum pet encontrado. Use o botão <strong>"+ Cadastrar Pet"</strong> no canto superior direito para começar.
-        </div>`;
+      const hasFilter = state.searchQuery.trim() || state.selectedRegion !== "TODAS";
+      grid.innerHTML = `<div style="grid-column: 1 / -1;">${hasFilter
+        ? emptyState("search-x", "Nenhum pet encontrado para este filtro",
+            "Tente buscar por outro termo ou limpe o filtro de região para ver todos os pets.",
+            `<button type="button" class="btn btn-secondary btn-sm" data-action="clear-filters">Limpar filtros</button>`)
+        : emptyState("paw-print", "Nenhum pet cadastrado ainda",
+            'Cadastre o primeiro pet usando o botão "Cadastrar Pet" no topo da tela.',
+            `<button type="button" class="btn btn-primary btn-sm" data-action="new-pet"><i data-lucide="plus"></i><span>Cadastrar primeiro pet</span></button>`)}</div>`;
+      refreshIcons();
       return;
     }
 
@@ -617,41 +739,72 @@
       const initials = pet.name ? pet.name.charAt(0).toUpperCase() : "P";
       const color = pet.avatarColor || PET_DEFAULT_COLOR;
       const wa = whatsappNumber(pet.tutorPhone);
+      const detailsParts = [pet.speciesLabel, pet.breed, pet.ageText, pet.weightKg ? `${pet.weightKg} kg` : null].filter(Boolean);
+      if (pet.defaultPrice != null) detailsParts.push(`${formatMoney(pet.defaultPrice)}/visita`);
+
       return `
         <article class="pet-card">
-          <div class="pet-card-header">
-            <div class="pet-avatar" style="background-color: ${escapeHtml(color)}; color: ${readableTextColor(color)};" aria-hidden="true">${escapeHtml(initials)}</div>
-            <div>
-              <h3 class="pet-name">${escapeHtml(pet.name)}</h3>
-              <div class="pet-meta">
-                ${escapeHtml(pet.speciesLabel)}${pet.breed ? ` • ${escapeHtml(pet.breed)}` : ""}${pet.ageText ? ` • ${escapeHtml(pet.ageText)}` : ""}${pet.defaultPrice != null ? ` • ${formatMoney(pet.defaultPrice)}/visita` : ""}
+          <div class="pet-card-top">
+            <div class="pet-identity">
+              <div class="pet-avatar" style="background-color: ${escapeHtml(color)}; color: ${readableTextColor(color)};" aria-hidden="true">
+                ${escapeHtml(initials)}
+              </div>
+              <div style="min-width: 0;">
+                <h3 class="pet-name">${escapeHtml(pet.name)}</h3>
+                <div class="pet-meta-row"><span>${escapeHtml(detailsParts.join(" • "))}</span></div>
+                <div style="margin-top: 4px;">
+                  <span class="region-tag"><i data-lucide="map-pin"></i><span>${escapeHtml(pet.region)}</span></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-menu-wrapper">
+              <button type="button" class="btn btn-ghost btn-sm btn-icon" data-action="toggle-menu" aria-haspopup="true" aria-expanded="false"
+                      aria-label="Mais opções para ${escapeHtml(pet.name)}"><i data-lucide="more-vertical"></i></button>
+              <div class="card-menu-dropdown">
+                ${menuItem("file-text", "Ver ficha completa", `data-action="view-pet" data-id="${pet.id}"`)}
+                ${menuItem("pencil", "Editar cadastro", `data-action="edit-pet" data-id="${pet.id}"`)}
+                <a class="menu-item" href="${mapsLink(pet.pickupAddress, pet.region)}" target="_blank" rel="noopener"><i data-lucide="navigation"></i><span>Abrir endereço no Mapa</span></a>
+                ${wa ? `<a class="menu-item" href="https://wa.me/${wa}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i><span>WhatsApp do tutor</span></a>` : ""}
+                <div class="menu-divider"></div>
+                ${menuItem("trash-2", "Remover pet", `data-action="delete-pet" data-id="${pet.id}"`, "menu-item--danger")}
               </div>
             </div>
           </div>
 
-          <div class="pet-info-block">
-            <div><strong><span aria-hidden="true">📍</span> Busca/Visita (${escapeHtml(pet.region)}):</strong> ${escapeHtml(pet.pickupAddress)}${pet.addressComplement ? ` (${escapeHtml(pet.addressComplement)})` : ""}</div>
-            ${pet.accessNotes ? `<div><strong><span aria-hidden="true">🔑</span> Acesso:</strong> ${escapeHtml(pet.accessNotes)}</div>` : ""}
-            <div><strong><span aria-hidden="true">👤</span> Tutor:</strong> ${escapeHtml(pet.tutorName)} • ${escapeHtml(pet.tutorPhone)}</div>
-            ${pet.feedingNotes ? `<div><strong><span aria-hidden="true">🥣</span> Ração:</strong> ${escapeHtml(pet.feedingNotes)}</div>` : ""}
-            ${pet.medications ? `<div class="alert-line"><strong><span aria-hidden="true">💊</span> Medicação/Alerta:</strong> ${escapeHtml(pet.medications)}</div>` : ""}
+          <div class="pet-sections">
+            <div class="pet-section-box">
+              <div class="pet-section-label"><i data-lucide="home"></i><span>Endereço e Acesso</span></div>
+              <div class="pet-section-text">${escapeHtml(pet.pickupAddress)}${pet.addressComplement ? ` — ${escapeHtml(pet.addressComplement)}` : ""}</div>
+              ${pet.accessNotes ? `<div class="pet-section-sub">Acesso: ${escapeHtml(pet.accessNotes)}</div>` : ""}
+            </div>
+
+            <div class="pet-section-box">
+              <div class="pet-section-label"><i data-lucide="user"></i><span>Tutor</span></div>
+              <div class="pet-section-text">${escapeHtml(pet.tutorName)} • ${escapeHtml(pet.tutorPhone)}</div>
+            </div>
+
+            ${(pet.feedingNotes || pet.walkNotes) ? `
+              <div class="pet-section-box">
+                <div class="pet-section-label"><i data-lucide="utensils"></i><span>Alimentação e Rotina</span></div>
+                ${pet.feedingNotes ? `<div class="pet-section-text">${escapeHtml(pet.feedingNotes)}</div>` : ""}
+                ${pet.walkNotes ? `<div class="pet-section-sub">Passeio: ${escapeHtml(pet.walkNotes)}</div>` : ""}
+              </div>` : ""}
+
+            ${pet.medications ? `
+              <div class="pet-section-box pet-section-box--alert">
+                <div class="pet-section-label"><i data-lucide="alert-circle"></i><span>Medicação / Alerta</span></div>
+                <div class="pet-section-text">${escapeHtml(pet.medications)}</div>
+              </div>` : ""}
           </div>
 
-          <div class="pet-actions">
-            <button type="button" class="btn btn-primary btn-sm" data-action="schedule-pet" data-id="${pet.id}">+ Agendar</button>
-            <a class="btn btn-secondary btn-sm" href="${mapsLink(pet.pickupAddress, pet.region)}" target="_blank" rel="noopener">Mapa</a>
-            ${wa ? `<a class="btn btn-secondary btn-sm" href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
-            <details class="more-menu">
-              <summary class="btn btn-secondary btn-sm" aria-label="Mais ações de ${escapeHtml(pet.name)}">⋯ Mais</summary>
-              <div class="more-menu-list">
-                <button type="button" data-action="view-pet" data-id="${pet.id}">Ver ficha</button>
-                <button type="button" data-action="edit-pet" data-id="${pet.id}">Editar</button>
-                <button type="button" class="danger" data-action="delete-pet" data-id="${pet.id}">Excluir</button>
-              </div>
-            </details>
+          <div class="pet-card-footer">
+            <button type="button" class="btn btn-primary btn-sm" data-action="schedule-pet" data-id="${pet.id}"><i data-lucide="calendar-plus"></i><span>Agendar Cuidado</span></button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="view-pet" data-id="${pet.id}"><i data-lucide="eye"></i><span>Ficha</span></button>
           </div>
         </article>`;
     }).join("");
+    refreshIcons();
   }
 
   function populatePetSelect() {
@@ -747,7 +900,10 @@
     $("petPersonality").value = pet.personalityNotes || "";
     $("petVetInfo").value = pet.vetInfo || "";
     $("petDefaultPrice").value = pet.defaultPrice ?? "";
-    $("petColor").value = pet.avatarColor || PET_DEFAULT_COLOR;
+    // Pets antigos podem ter uma cor que não está mais na lista; cai na cor padrão da marca.
+    const colorSelect = $("petColor");
+    colorSelect.value = pet.avatarColor || PET_DEFAULT_COLOR;
+    if (colorSelect.value !== (pet.avatarColor || PET_DEFAULT_COLOR)) colorSelect.value = PET_DEFAULT_COLOR;
     openModal("petModal", opener);
     loadTutorSuggestions();
   }
@@ -756,41 +912,76 @@
     const pet = state.pets.find((p) => p.id === Number(petId));
     if (!pet) return;
     const appts = await apiFetch(`/api/appointments/pet/${pet.id}`);
+    const e = escapeHtml;
     $("petDetailTitle").textContent = `Ficha • ${pet.name}`;
-    const row = (label, value) => `<div><strong>${label}:</strong> ${escapeHtml(value)}</div>`;
     $("petDetailBody").innerHTML = `
-      <div class="pet-info-block detail-block">
-        ${row("Espécie / Raça", `${pet.speciesLabel}${pet.breed ? ` (${pet.breed})` : ""}`)}
-        ${row("Idade / Peso / Sexo", `${pet.ageText || "-"} • ${pet.weightKg ? pet.weightKg + " kg" : "-"} • ${pet.sex || "-"}${pet.neutered ? " (Castrado)" : ""}`)}
-        ${row("Tutor", `${pet.tutorName} • ${pet.tutorPhone}`)}
-        ${row("Emergência", pet.emergencyContact || "Não informado")}
-        ${row(`Endereço (${pet.region})`, `${pet.pickupAddress}${pet.addressComplement ? ` — ${pet.addressComplement}` : ""}`)}
-        ${row("Como entrar", pet.accessNotes || "Não informado")}
-        ${row("Alimentação e Água", pet.feedingNotes || "Não informado")}
-        ${row("Passeios e Brincadeiras", pet.walkNotes || "Não informado")}
-        ${row("Medicações / Alergias", pet.medications || "Nenhuma")}
-        ${row("Vacinas", pet.vaccineNotes || "Não informado")}
-        ${row("Temperamento / Carinho", pet.personalityNotes || "Não informado")}
-        ${row("Veterinário", pet.vetInfo || "Não informado")}
-        ${row("Valor padrão da visita", pet.defaultPrice != null ? formatMoney(pet.defaultPrice) : "Não definido")}
+      <div class="pet-sections">
+        <div class="pet-section-box">
+          <div class="pet-section-label"><i data-lucide="paw-print"></i> Dados Gerais</div>
+          <div class="pet-section-text">
+            <strong>Espécie / Raça:</strong> ${e(pet.speciesLabel)}${pet.breed ? ` (${e(pet.breed)})` : ""}<br>
+            <strong>Idade / Peso / Sexo:</strong> ${e(pet.ageText || "—")} • ${pet.weightKg ? pet.weightKg + " kg" : "—"} • ${e(pet.sex || "—")}${pet.neutered ? " (Castrado)" : ""}<br>
+            <strong>Valor padrão da visita:</strong> ${pet.defaultPrice != null ? formatMoney(pet.defaultPrice) : "Não definido"}
+          </div>
+        </div>
+
+        <div class="pet-section-box">
+          <div class="pet-section-label"><i data-lucide="user-round"></i> Tutor e Contatos</div>
+          <div class="pet-section-text">
+            <strong>Tutor:</strong> ${e(pet.tutorName)} • ${e(pet.tutorPhone)}<br>
+            <strong>Emergência:</strong> ${e(pet.emergencyContact || "Não informado")}<br>
+            <strong>Veterinário:</strong> ${e(pet.vetInfo || "Não informado")}
+          </div>
+        </div>
+
+        <div class="pet-section-box">
+          <div class="pet-section-label"><i data-lucide="map-pin"></i> Endereço e Acesso</div>
+          <div class="pet-section-text">
+            <strong>Região:</strong> ${e(pet.region)}<br>
+            <strong>Endereço:</strong> ${e(pet.pickupAddress)}${pet.addressComplement ? ` — ${e(pet.addressComplement)}` : ""}<br>
+            <strong>Como entrar:</strong> ${e(pet.accessNotes || "Não informado")}
+          </div>
+        </div>
+
+        <div class="pet-section-box">
+          <div class="pet-section-label"><i data-lucide="heart-pulse"></i> Cuidados e Rotina</div>
+          <div class="pet-section-text">
+            <strong>Alimentação e Água:</strong> ${e(pet.feedingNotes || "Não informado")}<br>
+            <strong>Passeios e Brincadeiras:</strong> ${e(pet.walkNotes || "Não informado")}<br>
+            <strong>Temperamento e Carinho:</strong> ${e(pet.personalityNotes || "Não informado")}<br>
+            <strong>Vacinas:</strong> ${e(pet.vaccineNotes || "Não informado")}
+          </div>
+        </div>
+
+        ${pet.medications ? `
+          <div class="pet-section-box pet-section-box--alert">
+            <div class="pet-section-label"><i data-lucide="alert-circle"></i> Medicações / Alergias</div>
+            <div class="pet-section-text">${e(pet.medications)}</div>
+          </div>` : ""}
       </div>
-      <h4 class="detail-subtitle">Dias Agendados (${appts.length})</h4>
+
+      <h4 class="form-section-title" style="margin: 18px 0 10px;">
+        <i data-lucide="calendar-days"></i> Dias Agendados (${appts.length})
+      </h4>
       <div class="agenda-list">
         ${appts.length === 0
-          ? `<div class="empty-state">Nenhum agendamento registrado para este pet.</div>`
+          ? emptyState("calendar-x", "Nenhum agendamento registrado", 'Use o botão "Agendar Cuidado" no card do pet para marcar um dia.')
           : appts.map((a) => `
-            <div class="agenda-item">
+            <div class="agenda-item service-${a.serviceType}">
               <div class="agenda-top">
-                <span><strong>${formatBrDate(a.serviceDate)}</strong> às ${hm(a.startTime)} — ${escapeHtml(a.serviceTypeLabel)}</span>
-                <span class="badge badge-${a.status}">${escapeHtml(a.statusLabel)}</span>
+                <div>
+                  <strong>${formatBrDate(a.serviceDate)}</strong> às ${hm(a.startTime)}
+                  <div class="agenda-meta">${e(a.serviceTypeLabel)}</div>
+                </div>
+                <span class="badge badge-${a.status}">${e(a.statusLabel)}</span>
               </div>
-              ${a.notes ? `<div class="pet-meta">${escapeHtml(a.notes)}</div>` : ""}
+              ${a.notes ? `<div class="agenda-notes"><i data-lucide="file-text"></i><span>${e(a.notes)}</span></div>` : ""}
             </div>`).join("")}
       </div>`;
     openModal("petDetailModal", opener);
   }
 
-  async function deletePet(petId, opener) {
+  async function deletePet(petId) {
     const pet = state.pets.find((p) => p.id === Number(petId));
     const ok = await confirmDialog(
       `Remover "${pet?.name || "este pet"}" da lista ativa? As visitas dele deixam de aparecer na agenda.`,
@@ -913,7 +1104,7 @@
       throw err;
     }
 
-    toast(repeat ? "Agenda recorrente criada." : "Agendamento salvo.");
+    toast(repeat ? "Agenda recorrente criada!" : id ? "Agendamento atualizado!" : "Cuidado agendado com sucesso!");
     state.selectedDate = payload.serviceDate;
     const [y, m] = payload.serviceDate.split("-").map(Number);
     state.currentMonth = new Date(y, m - 1, 1);
@@ -958,31 +1149,38 @@
 
   // ----------------------------------------------------------------- eventos
 
-  function closeOpenMenus(exceptWithin) {
-    document.querySelectorAll("details.more-menu[open]").forEach((d) => {
-      if (!exceptWithin || !d.contains(exceptWithin)) d.removeAttribute("open");
-    });
-  }
-
   document.addEventListener("click", (event) => {
     const el = event.target.closest("[data-action]");
-    closeOpenMenus(el && el.closest("details.more-menu") ? null : event.target);
+    if (!el || !el.closest(".card-menu-wrapper")) {
+      if (!event.target.closest(".card-menu-wrapper")) closeAllMenus();
+    }
     if (!el || el.matches('input[type="checkbox"]')) return;
 
     const { action, id } = el.dataset;
+    if (action === "toggle-menu") {
+      toggleMenu(el);
+      return;
+    }
+    const inMenu = !!el.closest(".card-menu-dropdown");
+    const opener = inMenu ? el.closest(".card-menu-wrapper").querySelector('[data-action="toggle-menu"]') : el;
+    if (inMenu) closeAllMenus();
+
     run(async () => {
       switch (action) {
         case "reload": return loadAll();
+        case "new-pet": return openNewPet(el);
+        case "clear-filters": return clearPetFilters();
+        case "schedule-selected-day": return openNewAppointment(null, state.selectedDate, el);
         case "schedule-pet": return openNewAppointment(id, state.selectedDate, el);
-        case "view-pet": return openViewPet(id, el);
-        case "edit-pet": return openEditPet(id, el);
-        case "delete-pet": return deletePet(id, el);
-        case "edit-appt": return openEditAppointment(id, el);
+        case "view-pet": return openViewPet(id, opener);
+        case "edit-pet": return openEditPet(id, opener);
+        case "delete-pet": return deletePet(id);
+        case "edit-appt": return openEditAppointment(id, opener);
         case "delete-appt": return deleteAppointment(id);
         case "start-appt": return patchAppointment(id, { status: "EM_ANDAMENTO" }, "Visita iniciada.");
-        case "finish-appt": return patchAppointment(id, { status: "CONCLUIDO" }, "Visita concluída. Bom trabalho! 🐾");
+        case "finish-appt": return patchAppointment(id, { status: "CONCLUIDO" }, "Cuidado marcado como concluído! 🐾");
         case "cancel-appt": {
-          const ok = await confirmDialog("Cancelar esta visita? Ela some da conta do mês, mas continua no histórico.", {
+          const ok = await confirmDialog("Cancelar esta visita? Ela sai da conta do mês, mas continua no histórico.", {
             title: "Cancelar visita", okLabel: "Cancelar visita", danger: true
           });
           return ok ? patchAppointment(id, { status: "CANCELADO" }, "Visita cancelada.") : undefined;
@@ -1020,6 +1218,7 @@
     if (selected) state.selectedDate = selected;
     renderCalendar();
     await Promise.all([loadMonth(), loadFinance()]);
+    refreshIcons();
   }
 
   $("btnPrevMonth").addEventListener("click", () => run(() =>
@@ -1056,6 +1255,22 @@
   });
 
   // Busca (com debounce) e filtro por região
+  function setRegion(region) {
+    document.querySelectorAll("#regionPills .pill-filter").forEach((b) => {
+      const active = b.dataset.region === region;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
+    state.selectedRegion = region;
+  }
+
+  async function clearPetFilters() {
+    state.searchQuery = "";
+    $("petSearchInput").value = "";
+    setRegion("TODAS");
+    await loadPets();
+  }
+
   let searchTimer = null;
   $("petSearchInput").addEventListener("input", (event) => {
     state.searchQuery = event.target.value;
@@ -1065,13 +1280,7 @@
 
   document.querySelectorAll("#regionPills .pill-filter").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll("#regionPills .pill-filter").forEach((b) => {
-        b.classList.remove("active");
-        b.setAttribute("aria-pressed", "false");
-      });
-      btn.classList.add("active");
-      btn.setAttribute("aria-pressed", "true");
-      state.selectedRegion = btn.dataset.region;
+      setRegion(btn.dataset.region);
       run(loadPets);
     });
   });
@@ -1087,7 +1296,7 @@
 
   $("petForm").addEventListener("submit", (event) => {
     event.preventDefault();
-    const submit = event.submitter || event.currentTarget.querySelector('[type="submit"]');
+    const submit = $("btnSavePet");
     run(() => withBusy(submit, async () => {
       const id = $("petId").value;
       const weightRaw = $("petWeight").value;
@@ -1120,7 +1329,7 @@
         method: id ? "PUT" : "POST",
         body: JSON.stringify(payload)
       });
-      toast(id ? "Pet atualizado." : "Pet cadastrado.");
+      toast(id ? "Cadastro do pet atualizado!" : "Pet cadastrado com sucesso!");
       closeModal("petModal");
       await Promise.all([loadPets(), loadSchedule()]);
     }));
@@ -1133,8 +1342,7 @@
 
   $("appointmentForm").addEventListener("submit", (event) => {
     event.preventDefault();
-    const submit = event.submitter || event.currentTarget.querySelector('[type="submit"]');
-    run(() => withBusy(submit, () => saveAppointment(false)));
+    run(() => withBusy($("btnSaveAppointment"), () => saveAppointment(false)));
   });
 
   // Ao voltar para a aba (ex.: celular desbloqueado), atualiza se o dia mudou ou passou tempo

@@ -8,8 +8,9 @@
     <link rel="shortcut icon" type="image/svg+xml" th:href="@{/images/logo-puppy.svg}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body>
 <header class="topbar">
@@ -23,7 +24,10 @@
         </a>
         <div class="topbar-actions">
             <div class="header-buttons">
-                <a class="btn btn-secondary" th:href="@{/}">← Voltar ao Painel</a>
+                <a class="btn btn-secondary" th:href="@{/}">
+                    <i data-lucide="arrow-left"></i>
+                    <span>Voltar ao Painel</span>
+                </a>
             </div>
 
             <div class="topbar-divider" aria-hidden="true"></div>
@@ -31,10 +35,7 @@
             <div class="header-profile-group">
                 <div class="user-profile-pill" th:title="'Perfil conectado: ' + ${displayName}">
                     <span class="user-avatar" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                        </svg>
+                        <i data-lucide="shield-check"></i>
                     </span>
                     <div class="user-profile-info">
                         <span class="user-profile-name" th:text="${displayName}">Admin</span>
@@ -42,7 +43,10 @@
                     </div>
                 </div>
                 <form th:action="@{/logout}" method="post" class="logout-form">
-                    <button type="submit" class="btn btn-secondary btn-sm">Sair</button>
+                    <button type="submit" class="btn btn-ghost btn-sm" title="Encerrar sessão">
+                        <i data-lucide="log-out"></i>
+                        <span>Sair</span>
+                    </button>
                 </form>
             </div>
         </div>
@@ -54,7 +58,7 @@
         <div class="section-header">
             <div>
                 <h2 class="section-title">Últimas Atualizações Registradas</h2>
-                <p class="section-subtitle">Apenas o usuário Admin tem acesso a esta visualização.</p>
+                <p class="section-subtitle">Registro auditável exclusivo para acompanhamento administrativo.</p>
             </div>
         </div>
 
@@ -70,12 +74,21 @@
                 </thead>
                 <tbody>
                 <tr th:if="${#lists.isEmpty(logs)}">
-                    <td colspan="4" class="empty-state">Nenhuma atualização registrada ainda.</td>
+                    <td colspan="4">
+                        <div class="empty-state" style="margin: 12px 0;">
+                            <div class="empty-state-icon"><i data-lucide="history"></i></div>
+                            <div class="empty-state-title">Nenhuma atualização registrada</div>
+                            <div class="empty-state-desc">As ações realizadas no cadastro de pets e agendamentos aparecerão aqui.</div>
+                        </div>
+                    </td>
                 </tr>
                 <tr th:each="log : ${logs}">
-                    <td th:text="${#temporals.format(log.createdAt, 'dd/MM/yyyy HH:mm')}">03/12/2026 14:30</td>
+                    <td style="font-variant-numeric: tabular-nums;" th:text="${#temporals.format(log.createdAt, 'dd/MM/yyyy HH:mm')}">03/12/2026 14:30</td>
                     <td><strong th:text="${log.actorUsername}">anna</strong></td>
-                    <td><span class="badge badge-AGENDADO" th:text="${log.action}">CREATE</span></td>
+                    <td>
+                        <span th:class="${log.action == 'CREATE' ? 'badge badge-CONCLUIDO' : (log.action == 'DELETE' ? 'badge badge-CANCELADO' : (log.action == 'STATUS_CHANGE' ? 'badge badge-EM_ANDAMENTO' : 'badge badge-AGENDADO'))}"
+                              th:text="${log.action}">CREATE</span>
+                    </td>
                     <td th:text="${log.summary}">Cadastrou o pet</td>
                 </tr>
                 </tbody>
@@ -83,6 +96,10 @@
         </div>
     </section>
 </main>
+<script>
+    window.addEventListener("DOMContentLoaded", () => {
+        if (window.lucide) window.lucide.createIcons();
+    });
+</script>
 </body>
 </html>
-

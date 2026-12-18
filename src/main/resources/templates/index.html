@@ -10,8 +10,9 @@
     <link rel="shortcut icon" type="image/svg+xml" th:href="@{/images/logo-puppy.svg}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -21,14 +22,20 @@
             <img class="brand-logo" th:src="@{/images/logo-puppy.svg}" alt="Logo Cachorrinho Anna Pet Sitter">
             <div>
                 <h1 class="brand-title">Anna Pet Sitter</h1>
-                <p class="brand-subtitle">Painel de Cuidados &amp; Agenda</p>
+                <p class="brand-subtitle">Gestão de Cuidados &amp; Agenda</p>
             </div>
         </a>
 
         <div class="topbar-actions">
             <div class="header-buttons">
-                <a class="btn btn-secondary" th:if="${isAdmin}" th:href="@{/admin}">Atualizações Admin</a>
-                <button id="btnOpenNewPet" type="button" class="btn btn-primary">+ Cadastrar Pet</button>
+                <a class="btn btn-secondary" th:if="${isAdmin}" th:href="@{/admin}">
+                    <i data-lucide="activity"></i>
+                    <span>Atualizações Admin</span>
+                </a>
+                <button id="btnOpenNewPet" type="button" class="btn btn-primary">
+                    <i data-lucide="plus"></i>
+                    <span>Cadastrar Pet</span>
+                </button>
             </div>
 
             <div class="topbar-divider" aria-hidden="true"></div>
@@ -36,10 +43,7 @@
             <div class="header-profile-group">
                 <div class="user-profile-pill" th:title="'Perfil conectado: ' + ${displayName}">
                     <span class="user-avatar" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                        </svg>
+                        <i data-lucide="user"></i>
                     </span>
                     <div class="user-profile-info">
                         <span class="user-profile-name" th:text="${displayName}">Anna Carol</span>
@@ -47,7 +51,10 @@
                     </div>
                 </div>
                 <form th:action="@{/logout}" method="post" class="logout-form">
-                    <button type="submit" class="btn btn-secondary btn-sm">Sair</button>
+                    <button type="submit" class="btn btn-ghost btn-sm" title="Encerrar sessão">
+                        <i data-lucide="log-out"></i>
+                        <span>Sair</span>
+                    </button>
                 </form>
             </div>
         </div>
@@ -64,31 +71,61 @@
             </div>
             <div class="today-progress">
                 <progress id="todayProgress" max="1" value="0" aria-label="Progresso das visitas de hoje"></progress>
-                <button id="btnAddToday" type="button" class="btn btn-primary btn-sm">+ Visita hoje</button>
+                <button id="btnAddToday" type="button" class="btn btn-primary btn-sm">
+                    <i data-lucide="plus"></i>
+                    <span>Visita hoje</span>
+                </button>
             </div>
         </div>
-        <div id="todayList" class="agenda-list" aria-live="polite">
-            <div class="empty-state">Carregando…</div>
+        <div id="todayList" class="agenda-list today-list" aria-live="polite">
+            <div class="empty-state"><div class="empty-state-desc">Carregando…</div></div>
         </div>
     </section>
 
-    <!-- Resumo rápido -->
+    <!-- Indicadores -->
     <section class="summary-strip" aria-label="Resumo do painel">
         <article class="stat-card">
-            <div class="stat-label">Pendentes Hoje</div>
-            <div class="stat-value" id="statPendingToday">–</div>
+            <div class="stat-content">
+                <div class="stat-label">Cuidados Hoje</div>
+                <div class="stat-value" id="statTodayAppointments">–</div>
+                <div class="stat-hint" id="statTodayHint">Rotina do dia atual</div>
+            </div>
+            <div class="stat-icon stat-icon--terracotta" aria-hidden="true">
+                <i data-lucide="clock"></i>
+            </div>
         </article>
+
         <article class="stat-card">
-            <div class="stat-label">Próxima Visita</div>
-            <div class="stat-value stat-value-text" id="statNextVisit">–</div>
+            <div class="stat-content">
+                <div class="stat-label">Próxima Visita</div>
+                <div class="stat-value stat-value--text" id="statNextVisit">–</div>
+                <div class="stat-hint">Primeira pendente de hoje</div>
+            </div>
+            <div class="stat-icon stat-icon--brown" aria-hidden="true">
+                <i data-lucide="alarm-clock"></i>
+            </div>
         </article>
+
         <article class="stat-card">
-            <div class="stat-label">Agendamentos do Mês</div>
-            <div class="stat-value" id="statMonthAppointments">–</div>
+            <div class="stat-content">
+                <div class="stat-label">Agenda do Mês</div>
+                <div class="stat-value" id="statMonthAppointments">–</div>
+                <div class="stat-hint">Atendimentos previstos</div>
+            </div>
+            <div class="stat-icon stat-icon--caramel" aria-hidden="true">
+                <i data-lucide="calendar-days"></i>
+            </div>
         </article>
+
         <article class="stat-card">
-            <div class="stat-label">Concluídos no Mês</div>
-            <div class="stat-value" id="statDoneAppointments">–</div>
+            <div class="stat-content">
+                <div class="stat-label">Concluídos no Mês</div>
+                <div class="stat-value" id="statDoneAppointments">–</div>
+                <div class="stat-hint">Visitas finalizadas</div>
+            </div>
+            <div class="stat-icon stat-icon--sage" aria-hidden="true">
+                <i data-lucide="check-circle-2"></i>
+            </div>
         </article>
     </section>
 
@@ -97,15 +134,32 @@
         <div class="section-header">
             <div>
                 <h2 id="calendarTitle" class="section-title">Calendário de Passeios &amp; Visitas</h2>
-                <p class="section-subtitle">Escolha um dia (setas do teclado também funcionam) para ver pets, endereços e checklist.</p>
+                <p class="section-subtitle">Selecione um dia (as setas do teclado também funcionam) para consultar endereços, rotina e checklist.</p>
             </div>
-            <div class="calendar-nav">
-                <button id="btnPrevMonth" type="button" class="btn btn-secondary btn-sm" aria-label="Mês anterior">◀</button>
-                <span id="calendarMonthLabel" class="month-label" aria-live="polite">Dezembro 2026</span>
-                <button id="btnNextMonth" type="button" class="btn btn-secondary btn-sm" aria-label="Próximo mês">▶</button>
+            <div class="calendar-toolbar">
+                <div class="month-switcher">
+                    <button id="btnPrevMonth" type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Mês anterior">
+                        <i data-lucide="chevron-left"></i>
+                    </button>
+                    <span id="calendarMonthLabel" class="month-label" aria-live="polite">Dezembro 2026</span>
+                    <button id="btnNextMonth" type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Próximo mês">
+                        <i data-lucide="chevron-right"></i>
+                    </button>
+                </div>
                 <button id="btnToday" type="button" class="btn btn-secondary btn-sm">Hoje</button>
-                <button id="btnOpenNewAppointment" type="button" class="btn btn-primary btn-sm">+ Agendar Dia</button>
+                <button id="btnOpenNewAppointment" type="button" class="btn btn-primary btn-sm">
+                    <i data-lucide="calendar-plus"></i>
+                    <span>Agendar Dia</span>
+                </button>
             </div>
+        </div>
+
+        <div class="calendar-legend" aria-label="Legenda dos tipos de cuidado">
+            <span class="legend-item"><span class="legend-dot" style="background: var(--sage-600);"></span> Passeio</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--brand-primary);"></span> Visita personalizada</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--amber-600);"></span> Alimentação</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--brand-caramel);"></span> Carinho e companhia</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--terracotta-600);"></span> Medicação</span>
         </div>
 
         <div class="calendar-layout">
@@ -123,12 +177,15 @@
             </div>
 
             <aside class="day-agenda" aria-labelledby="selectedDateLabel">
-                <div class="section-header section-header-tight">
+                <div class="day-agenda-header">
                     <div>
-                        <h3 class="section-title section-title-sm" id="selectedDateLabel">Agenda do Dia</h3>
-                        <p class="section-subtitle" id="selectedDateSub">Selecione um dia no calendário</p>
+                        <h3 class="section-title" style="font-size: 1.08rem;" id="selectedDateLabel">Agenda do Dia</h3>
+                        <p class="section-subtitle" style="font-size: 0.78rem;" id="selectedDateSub">Selecione um dia no calendário</p>
                     </div>
-                    <button id="btnAddOnSelectedDay" type="button" class="btn btn-primary btn-sm">+ Neste dia</button>
+                    <button id="btnAddOnSelectedDay" type="button" class="btn btn-primary btn-sm">
+                        <i data-lucide="plus"></i>
+                        <span>Neste dia</span>
+                    </button>
                 </div>
                 <div id="dayAgendaList" class="agenda-list" aria-live="polite"></div>
             </aside>
@@ -140,25 +197,28 @@
         <div class="section-header">
             <div>
                 <h2 id="financeTitle" class="section-title">Financeiro do Mês</h2>
-                <p class="section-subtitle" id="financeSub">Acompanha o mês exibido no calendário. Canceladas não entram na conta.</p>
+                <p class="section-subtitle" id="financeSub">Acompanha o mês exibido no calendário. Visitas canceladas não entram na conta.</p>
             </div>
         </div>
-        <div id="financeBody"><div class="empty-state">Carregando…</div></div>
+        <div id="financeBody"><div class="empty-state"><div class="empty-state-desc">Carregando…</div></div></div>
     </section>
 
-    <!-- Lista de Pets e Endereços -->
+    <!-- Diretório de Pets e Endereços -->
     <section class="panel-card" aria-labelledby="petsTitle">
         <div class="section-header">
             <div>
                 <h2 id="petsTitle" class="section-title">Pets Cadastrados &amp; Endereços de Busca</h2>
-                <p class="section-subtitle" id="petsSub">Informações essenciais de rotina, medicação, tutor e local de retirada/visita.</p>
+                <p class="section-subtitle" id="petsSub">Fichas organizadas com tutor, endereço de acesso, alimentação, rotina e observações médicas.</p>
             </div>
         </div>
 
         <div class="pets-toolbar">
-            <label class="visually-hidden" for="petSearchInput">Buscar pets</label>
-            <input id="petSearchInput" class="search-input" type="search"
-                   placeholder="Buscar por nome do pet, raça, tutor ou endereço...">
+            <div class="search-box">
+                <i data-lucide="search"></i>
+                <label class="visually-hidden" for="petSearchInput">Buscar pets</label>
+                <input id="petSearchInput" class="search-input" type="search"
+                       placeholder="Buscar por nome do pet, raça, tutor ou endereço...">
+            </div>
             <div class="region-pills" id="regionPills" role="group" aria-label="Filtrar por região">
                 <button type="button" class="pill-filter active" data-region="TODAS" aria-pressed="true">Todas</button>
                 <button type="button" class="pill-filter" data-region="Arniqueiras" aria-pressed="false">Arniqueiras</button>
@@ -172,20 +232,20 @@
     </section>
 </main>
 
-<div id="toastRegion" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
-
 <!-- Modal: Cadastrar / Editar Pet -->
 <div id="petModal" class="modal-backdrop" aria-hidden="true">
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="petModalTitle" tabindex="-1">
         <div class="modal-header">
             <h3 id="petModalTitle" class="modal-title">Cadastrar Pet</h3>
-            <button type="button" class="btn btn-secondary btn-sm" data-close-modal="petModal">Fechar</button>
+            <button type="button" class="btn btn-ghost btn-sm btn-icon" data-close-modal="petModal" aria-label="Fechar">
+                <i data-lucide="x"></i>
+            </button>
         </div>
         <form id="petForm">
             <input type="hidden" id="petId">
 
-            <fieldset class="form-section">
-                <legend>1 · O pet</legend>
+            <div class="form-section">
+                <h4 class="form-section-title"><i data-lucide="paw-print"></i> Identificação do Pet</h4>
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="petName">Nome do Pet *</label>
@@ -210,21 +270,37 @@
                         <input id="petWeight" type="number" step="0.1" min="0" max="999" inputmode="decimal" placeholder="Ex: 12.5">
                     </div>
                     <div class="form-group">
-                        <label for="petSex">Sexo</label>
-                        <select id="petSex">
-                            <option value="">Não informado</option>
-                            <option value="Macho">Macho</option>
-                            <option value="Fêmea">Fêmea</option>
+                        <label for="petSex">Sexo e Castração</label>
+                        <div class="field-row">
+                            <select id="petSex">
+                                <option value="">Não informado</option>
+                                <option value="Macho">Macho</option>
+                                <option value="Fêmea">Fêmea</option>
+                            </select>
+                            <label class="inline-check">
+                                <input id="petNeutered" type="checkbox"> Castrado
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="petDefaultPrice">Valor padrão da visita (R$)</label>
+                        <input id="petDefaultPrice" type="number" step="0.01" min="0" max="99999" inputmode="decimal" placeholder="Ex: 40.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="petColor">Cor de Identificação</label>
+                        <select id="petColor">
+                            <option value="#8C5A35">Castanho (Marca)</option>
+                            <option value="#B57F50">Caramelo</option>
+                            <option value="#4A6B53">Verde Sálvia</option>
+                            <option value="#B8523E">Terracota</option>
+                            <option value="#685243">Avelã Escuro</option>
                         </select>
                     </div>
-                    <div class="form-group full">
-                        <label class="check"><input id="petNeutered" type="checkbox"> Castrado(a)</label>
-                    </div>
                 </div>
-            </fieldset>
+            </div>
 
-            <fieldset class="form-section">
-                <legend>2 · Tutor e endereço</legend>
+            <div class="form-section">
+                <h4 class="form-section-title"><i data-lucide="user-round"></i> Tutor e Contato</h4>
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="petTutorName">Nome do Tutor *</label>
@@ -235,10 +311,16 @@
                         <label for="petTutorPhone">WhatsApp / Telefone *</label>
                         <input id="petTutorPhone" required maxlength="40" type="tel" inputmode="tel" autocomplete="off" placeholder="(61) 99999-9999">
                     </div>
-                    <div class="form-group">
+                    <div class="form-group full">
                         <label for="petEmergency">Contato de Emergência</label>
                         <input id="petEmergency" maxlength="120" placeholder="Nome e telefone reserva">
                     </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h4 class="form-section-title"><i data-lucide="map-pin"></i> Endereço e Acesso</h4>
+                <div class="form-grid">
                     <div class="form-group">
                         <label for="petRegion">Região / Bairro *</label>
                         <select id="petRegion" required>
@@ -248,24 +330,24 @@
                             <option value="Outra">Outra</option>
                         </select>
                     </div>
-                    <div class="form-group full">
-                        <label for="petAddress">Endereço onde buscar / visitar *</label>
-                        <input id="petAddress" required maxlength="255" placeholder="Rua, quadra, conjunto, número ou condomínio">
-                    </div>
                     <div class="form-group">
                         <label for="petComplement">Complemento (Bloco/Apt/Casa)</label>
                         <input id="petComplement" maxlength="120" placeholder="Ex: Bloco B, Apto 402">
                     </div>
-                    <div class="form-group">
+                    <div class="form-group full">
+                        <label for="petAddress">Endereço onde buscar / visitar *</label>
+                        <input id="petAddress" required maxlength="255" placeholder="Rua, quadra, conjunto, número ou condomínio">
+                    </div>
+                    <div class="form-group full">
                         <label for="petAccessNotes">Como entrar (portaria / portão)</label>
                         <input id="petAccessNotes" maxlength="255" aria-describedby="accessHint" placeholder="Ex: Avisar na portaria; chave com o porteiro">
                         <small id="accessHint" class="field-hint">Evite anotar senhas ou códigos de portão aqui.</small>
                     </div>
                 </div>
-            </fieldset>
+            </div>
 
-            <fieldset class="form-section">
-                <legend>3 · Rotina e saúde</legend>
+            <div class="form-section" style="margin-bottom: 0;">
+                <h4 class="form-section-title"><i data-lucide="heart-pulse"></i> Rotina, Alimentação e Saúde</h4>
                 <div class="form-grid">
                     <div class="form-group full">
                         <label for="petFeeding">Alimentação e Água</label>
@@ -281,7 +363,7 @@
                     </div>
                     <div class="form-group">
                         <label for="petVaccines">Vacinas</label>
-                        <textarea id="petVaccines" placeholder="Quais vacinas estão em dia e quando vencem a próxima"></textarea>
+                        <textarea id="petVaccines" placeholder="Quais vacinas estão em dia e quando vence a próxima"></textarea>
                     </div>
                     <div class="form-group">
                         <label for="petPersonality">Temperamento e Carinho</label>
@@ -292,31 +374,14 @@
                         <input id="petVetInfo" maxlength="255" placeholder="Clínica / Dr(a) e telefone">
                     </div>
                 </div>
-            </fieldset>
-
-            <fieldset class="form-section">
-                <legend>4 · Valor e aparência</legend>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="petDefaultPrice">Valor padrão da visita (R$)</label>
-                        <input id="petDefaultPrice" type="number" step="0.01" min="0" max="99999" inputmode="decimal" placeholder="Ex: 40.00">
-                    </div>
-                    <div class="form-group">
-                        <label for="petColor">Cor do Card</label>
-                        <select id="petColor">
-                            <option value="#C6976A">Caramelo (Padrão)</option>
-                            <option value="#7B4B2A">Chocolate</option>
-                            <option value="#A84438">Terracota</option>
-                            <option value="#4D7048">Sálvia</option>
-                            <option value="#8E6B53">Avelã</option>
-                        </select>
-                    </div>
-                </div>
-            </fieldset>
+            </div>
 
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-close-modal="petModal">Cancelar</button>
-                <button type="submit" class="btn btn-primary">Salvar Pet</button>
+                <button type="submit" id="btnSavePet" class="btn btn-primary">
+                    <i data-lucide="check"></i>
+                    <span>Salvar Pet</span>
+                </button>
             </div>
         </form>
     </div>
@@ -324,10 +389,12 @@
 
 <!-- Modal: Agendar / Editar Cuidado -->
 <div id="appointmentModal" class="modal-backdrop" aria-hidden="true">
-    <div class="modal-box modal-box-md" role="dialog" aria-modal="true" aria-labelledby="appointmentModalTitle" tabindex="-1">
+    <div class="modal-box modal-box--md" role="dialog" aria-modal="true" aria-labelledby="appointmentModalTitle" tabindex="-1">
         <div class="modal-header">
             <h3 id="appointmentModalTitle" class="modal-title">Agendar Cuidado</h3>
-            <button type="button" class="btn btn-secondary btn-sm" data-close-modal="appointmentModal">Fechar</button>
+            <button type="button" class="btn btn-ghost btn-sm btn-icon" data-close-modal="appointmentModal" aria-label="Fechar">
+                <i data-lucide="x"></i>
+            </button>
         </div>
         <form id="appointmentForm">
             <input type="hidden" id="appointmentId">
@@ -341,7 +408,7 @@
                     <input id="apptDate" type="date" required>
                 </div>
                 <div class="form-group">
-                    <label for="apptServiceType">O que fazer *</label>
+                    <label for="apptServiceType">Tipo de Cuidado *</label>
                     <select id="apptServiceType" required>
                         <option th:each="st : ${serviceTypes}" th:value="${st.name()}" th:text="${st.label}">Visita personalizada</option>
                     </select>
@@ -356,17 +423,17 @@
                 </div>
 
                 <div class="form-group full recurrence-box" id="recurrenceBox">
-                    <label class="check"><input id="apptRepeat" type="checkbox"> Repetir esta visita toda semana</label>
+                    <label class="inline-check"><input id="apptRepeat" type="checkbox"> Repetir esta visita toda semana</label>
                     <div id="repeatFields" class="repeat-fields" hidden>
                         <fieldset class="weekday-picker">
                             <legend>Dias da semana</legend>
-                            <label class="check"><input type="checkbox" name="repeatWeekday" value="MONDAY"> Seg</label>
-                            <label class="check"><input type="checkbox" name="repeatWeekday" value="TUESDAY"> Ter</label>
-                            <label class="check"><input type="checkbox" name="repeatWeekday" value="WEDNESDAY"> Qua</label>
-                            <label class="check"><input type="checkbox" name="repeatWeekday" value="THURSDAY"> Qui</label>
-                            <label class="check"><input type="checkbox" name="repeatWeekday" value="FRIDAY"> Sex</label>
-                            <label class="check"><input type="checkbox" name="repeatWeekday" value="SATURDAY"> Sáb</label>
-                            <label class="check"><input type="checkbox" name="repeatWeekday" value="SUNDAY"> Dom</label>
+                            <label class="inline-check"><input type="checkbox" name="repeatWeekday" value="MONDAY"> Seg</label>
+                            <label class="inline-check"><input type="checkbox" name="repeatWeekday" value="TUESDAY"> Ter</label>
+                            <label class="inline-check"><input type="checkbox" name="repeatWeekday" value="WEDNESDAY"> Qua</label>
+                            <label class="inline-check"><input type="checkbox" name="repeatWeekday" value="THURSDAY"> Qui</label>
+                            <label class="inline-check"><input type="checkbox" name="repeatWeekday" value="FRIDAY"> Sex</label>
+                            <label class="inline-check"><input type="checkbox" name="repeatWeekday" value="SATURDAY"> Sáb</label>
+                            <label class="inline-check"><input type="checkbox" name="repeatWeekday" value="SUNDAY"> Dom</label>
                         </fieldset>
                         <div class="form-group">
                             <label for="apptRepeatUntil">Repetir até *</label>
@@ -406,7 +473,10 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-close-modal="appointmentModal">Cancelar</button>
-                <button type="submit" class="btn btn-primary">Salvar Agendamento</button>
+                <button type="submit" id="btnSaveAppointment" class="btn btn-primary">
+                    <i data-lucide="check"></i>
+                    <span>Salvar Agendamento</span>
+                </button>
             </div>
         </form>
     </div>
@@ -417,7 +487,9 @@
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="petDetailTitle" tabindex="-1">
         <div class="modal-header">
             <h3 id="petDetailTitle" class="modal-title">Ficha do Pet</h3>
-            <button type="button" class="btn btn-secondary btn-sm" data-close-modal="petDetailModal">Fechar</button>
+            <button type="button" class="btn btn-ghost btn-sm btn-icon" data-close-modal="petDetailModal" aria-label="Fechar">
+                <i data-lucide="x"></i>
+            </button>
         </div>
         <div id="petDetailBody"></div>
     </div>
@@ -425,14 +497,15 @@
 
 <!-- Modal: confirmação / escolha (substitui alert e confirm) -->
 <div id="choiceModal" class="modal-backdrop" aria-hidden="true">
-    <div class="modal-box modal-box-sm" role="alertdialog" aria-modal="true" aria-labelledby="choiceTitle" aria-describedby="choiceMessage" tabindex="-1">
+    <div class="modal-box modal-box--sm" role="alertdialog" aria-modal="true" aria-labelledby="choiceTitle" aria-describedby="choiceMessage" tabindex="-1">
         <h3 id="choiceTitle" class="modal-title">Confirmar</h3>
         <p id="choiceMessage" class="choice-message"></p>
-        <div id="choiceActions" class="modal-footer modal-footer-wrap"></div>
+        <div id="choiceActions" class="modal-footer modal-footer--wrap"></div>
     </div>
 </div>
+
+<div id="toastContainer" class="toast-container" role="status" aria-live="polite"></div>
 
 <script th:src="@{/js/dashboard.js}" defer></script>
 </body>
 </html>
-
